@@ -1,0 +1,68 @@
+# ==========================================
+# 环境隔离配置（企业适配）
+# 支持 dev/test/staging/prod 多环境 BASE_URL 切换
+# 生成脚本时通过 environment 参数选择目标环境
+# ==========================================
+
+# 默认环境（不指定时使用）
+default: dev
+
+# 各环境配置
+environments:
+  # 开发环境
+  dev:
+    base_url: "http://localhost:8000"
+    description: "开发环境（本地）"
+    # 该环境特有的测试数据
+    test_data:
+      default_user:
+        username: "dev_user"
+        password: "dev123"
+      admin_user:
+        username: "admin"
+        password: "admin123"
+    # 该环境特有的变量（脚本可通过 os.environ 读取）
+    env_vars:
+      DEBUG: "true"
+      LOG_LEVEL: "DEBUG"
+
+  # 测试环境
+  test:
+    base_url: "http://test-api.example.com"
+    description: "测试环境"
+    test_data:
+      default_user:
+        username: "test_user"
+        password: "test123"
+      admin_user:
+        username: "test_admin"
+        password: "test_admin123"
+    env_vars:
+      DEBUG: "false"
+      LOG_LEVEL: "INFO"
+
+  # 预发环境
+  staging:
+    base_url: "https://staging-api.example.com"
+    description: "预发环境（只读测试）"
+    test_data:
+      default_user:
+        username: "staging_user"
+        password: "staging123"
+    env_vars:
+      DEBUG: "false"
+      LOG_LEVEL: "WARNING"
+
+  # 生产环境（谨慎使用，仅做只读 GET 测试）
+  prod:
+    base_url: "https://api.example.com"
+    description: "生产环境（仅允许 GET 请求测试）"
+    # 生产环境强制只读模式
+    read_only: true
+    test_data:
+      default_user:
+        username: "prod_readonly"
+        password: "prod123"
+    env_vars:
+      DEBUG: "false"
+      LOG_LEVEL: "ERROR"

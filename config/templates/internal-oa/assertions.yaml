@@ -1,0 +1,62 @@
+enabled: true
+max_response_time: 5  # OA 系统一般慢一点，放宽到 5 秒
+
+status_codes:
+  default:
+    success: [200, 201, 204]
+  by_method:
+    GET:
+      success: [200]
+    POST:
+      success: [200, 201]
+
+# OA 系统常见响应结构：{ code, msg, data }（注意是 msg，不是 message）
+response_schema:
+  enabled: true
+  fields:
+    - path: "code"
+      type: "int"
+      description: "业务状态码（0/200=成功，其他=失败）"
+    - path: "msg"
+      type: "str"
+      description: "提示文字（OA 常见用 msg，不是 message）"
+    - path: "data"
+      description: "业务数据体"
+
+# 路径级字段断言：按你们模块改
+field_assertions:
+  # 我的审批列表（分页）
+  - path_pattern: "/api/approve/my.*"
+    method: "GET"
+    assertions:
+      - path: "data.records"
+        type: "list"
+        description: "审批列表必须是数组"
+      - path: "data.total"
+        type: "int"
+        min: 0
+        description: "审批列表总数 >= 0"
+
+  # 员工列表（分页）
+  - path_pattern: "/api/employees$"
+    method: "GET"
+    assertions:
+      - path: "data.list"
+        type: "list"
+        description: "员工列表必须是数组"
+
+  # 部门列表：层级结构必须存在
+  - path_pattern: "/api/departments/tree$"
+    method: "GET"
+    assertions:
+      - path: "data"
+        type: "list"
+        description: "部门树必须是数组"
+
+  # 考勤记录：日期字段要合法
+  - path_pattern: "/api/attendance/records$"
+    method: "GET"
+    assertions:
+      - path: "data.date"
+        type: "str"
+        description: "考勤日期必须返回"

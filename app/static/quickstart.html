@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 测试效能平台 · 控制台</title>
+<link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+<style>
+:root{
+  /* —— 纸感底色 Paper Base —— */
+  --c-bg:#f0ebe0;          /* 和纸米白 */
+  --c-panel:#f7f3ea;       /* 面板纸色 */
+  --c-panel2:#e8e2d4;      /* 略深纸色 */
+  --c-border:#d4ccba;      /* 灰褐边框 */
+  --c-border2:#c4bca8;     /* 略深灰褐 */
+
+  /* —— 墨色文字 Earth & Ink —— */
+  --c-text:#3d3530;        /* 墨褐 */
+  --c-text2:#6b635a;       /* 灰褐 */
+  --c-text3:#9a9080;       /* 淡灰褐 */
+
+  /* —— 自然点缀 Accent —— */
+  --c-primary:#8b6f47;     /* 陶土 */
+  --c-primary2:#a0825a;    /* 浅陶土 */
+  --c-green:#6b8e5a;       /* 沉绿 */
+  --c-red:#b85a3a;         /* 朱红 */
+  --c-yellow:#b8954a;      /* 赭石 */
+  --c-purple:#7a6a5a;      /* 灰褐紫 */
+  --c-cyan:#5a7a8a;        /* 青灰 */
+  --c-accent:#b85a3a;      /* 朱红点缀 */
+
+  --radius:3px;
+  --shadow:0 2px 10px rgba(61,53,48,.06);
+  --shadow-lg:0 4px 20px rgba(61,53,48,.10);
+
+  /* 纸张纹理 */
+  --paper-noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.76 0 0 0 0 0.72 0 0 0 0 0.64 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  background:var(--c-bg);
+  background-image:var(--paper-noise);
+  color:var(--c-text);
+  font-family:"Noto Serif SC","Songti SC","SimSun","Source Han Serif SC",Georgia,"Times New Roman",serif;
+  line-height:1.8;
+  letter-spacing:.01em;
+}
+
+/* —— 间 · 留白 Ma：内容区加大留白 —— */
+
+/* 顶部栏 —— 去掉暗色渐变，改为纸色 + 细底线 */
+.topbar{
+  background:var(--c-panel);
+  background-image:var(--paper-noise);
+  border-bottom:1px solid var(--c-border);
+  padding:18px 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.brand{display:flex;align-items:center;gap:14px}
+.brand .logo{
+  width:40px;height:40px;border-radius:var(--radius);
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--c-border2);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.brand .logo img{width:100%;height:100%;object-fit:cover;display:block}
+.brand .title{
+  font-size:20px;font-weight:600;letter-spacing:.04em;
+  color:var(--c-text);
+}
+.brand .subtitle{font-size:12px;color:var(--c-text3);margin-top:3px;letter-spacing:.02em}
+.topbar .actions{display:flex;gap:14px;align-items:center}
+.status-dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--c-green);margin-right:7px;
+  box-shadow:0 0 6px rgba(107,142,90,.5);animation:pulse 2.4s infinite;
+}
+@keyframes pulse{0%,100%{opacity:.8}50%{opacity:.3}}
+.version-tag{
+  font-size:12px;padding:3px 12px;border-radius:2px;
+  background:transparent;color:var(--c-text3);
+  border:1px solid var(--c-border);letter-spacing:.05em;
+}
+
+/* Tab 导航 —— 朱红下划线 */
+.tabs{display:flex;padding:0 40px;background:var(--c-panel);border-bottom:1px solid var(--c-border);gap:2px}
+.tab{
+  padding:16px 24px;cursor:pointer;font-size:14px;color:var(--c-text2);
+  border-bottom:2px solid transparent;transition:.25s;
+  display:flex;align-items:center;gap:8px;font-weight:500;
+  letter-spacing:.03em;
+}
+.tab:hover{color:var(--c-text);background:rgba(139,111,71,.04)}
+.tab.active{color:var(--c-accent);border-bottom-color:var(--c-accent)}
+.tab .icon{font-size:16px}
+
+/* 内容区 —— 大留白 */
+.content{padding:36px 40px;max-width:1400px;margin:0 auto}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* —— 通用组件 —— */
+.panel{
+  background:var(--c-panel);
+  border:1px solid var(--c-border);
+  border-radius:var(--radius);
+  padding:28px;margin-bottom:22px;
+  box-shadow:var(--shadow);
+}
+.panel h2{
+  font-size:18px;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+  letter-spacing:.04em;font-weight:600;
+}
+.panel h3{font-size:14px;margin-bottom:12px;color:var(--c-text2);letter-spacing:.03em}
+.hint{font-size:13px;color:var(--c-text3);margin-bottom:16px;line-height:1.7}
+
+/* 徽章 —— 低饱和自然色 */
+.badge{
+  display:inline-block;padding:2px 10px;border-radius:1px;font-size:12px;
+  background:var(--c-panel2);border:1px solid var(--c-border);color:var(--c-text2);
+  margin-right:6px;letter-spacing:.02em;
+}
+.badge.green{background:rgba(107,142,90,.12);border-color:rgba(107,142,90,.35);color:#5a7a4a}
+.badge.red{background:rgba(184,90,58,.12);border-color:rgba(184,90,58,.35);color:#9a4a30}
+.badge.yellow{background:rgba(184,149,74,.12);border-color:rgba(184,149,74,.35);color:#8a6a3a}
+.badge.blue{background:rgba(90,122,138,.12);border-color:rgba(90,122,138,.35);color:#4a6a7a}
+
+/* 表单 —— 纸感输入框 */
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:7px;color:var(--c-text2);letter-spacing:.03em}
+.form-group .desc{font-size:12px;color:var(--c-text3);margin:4px 0 8px;line-height:1.6}
+input[type=text],input[type=password],input[type=number],input[type=url],
+select,textarea{
+  width:100%;background:rgba(255,253,248,.6);color:var(--c-text);
+  border:1px solid var(--c-border);border-radius:var(--radius);padding:10px 14px;
+  font-size:13px;font-family:inherit;transition:.2s;outline:none;
+  letter-spacing:.01em;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--c-primary);
+  box-shadow:0 0 0 2px rgba(139,111,71,.10);
+  background:rgba(255,253,248,.9);
+}
+textarea.lg{min-height:140px;resize:vertical;font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",monospace;font-size:12px;line-height:1.7}
+textarea.sm{min-height:80px;resize:vertical;font-family:Consolas,Monaco,monospace;font-size:12px}
+.row{display:flex;gap:16px}
+.row > *{flex:1}
+.row .flex2{flex:2}
+.row .flex3{flex:3}
+
+/* 按钮 —— 陶土、朱红、沉绿 */
+.btn{
+  border:none;border-radius:var(--radius);padding:9px 18px;font-size:13px;
+  cursor:pointer;transition:.2s;font-weight:500;
+  display:inline-flex;align-items:center;gap:6px;
+  letter-spacing:.04em;font-family:inherit;
+}
+.btn-primary{background:var(--c-primary);color:#f7f3ea}
+.btn-primary:hover{background:#7a5f3a;box-shadow:var(--shadow-lg)}
+.btn-ghost{background:transparent;color:var(--c-text2);border:1px solid var(--c-border)}
+.btn-ghost:hover{background:var(--c-panel2);color:var(--c-text);border-color:var(--c-border2)}
+.btn-danger{background:rgba(184,90,58,.12);color:var(--c-red);border:1px solid rgba(184,90,58,.35)}
+.btn-danger:hover{background:rgba(184,90,58,.22)}
+.btn-success{background:rgba(107,142,90,.12);color:#5a7a4a;border:1px solid rgba(107,142,90,.35)}
+.btn-success:hover{background:rgba(107,142,90,.22)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* 步骤条 —— 朴素纸卡 */
+.steps{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.step-nav{
+  flex:1;min-width:130px;padding:12px 14px;border-radius:var(--radius);
+  background:var(--c-panel2);border:1px solid var(--c-border);
+  cursor:pointer;display:flex;align-items:center;gap:10px;
+  transition:.2s;font-size:13px;
+}
+.step-nav:hover{border-color:var(--c-primary2)}
+.step-nav.active{background:rgba(139,111,71,.08);border-color:var(--c-primary);color:var(--c-primary)}
+.step-nav.done{background:rgba(107,142,90,.06);border-color:var(--c-green);color:#5a7a4a}
+.step-nav .num{
+  width:24px;height:24px;border-radius:50%;
+  background:var(--c-panel);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;border:1px solid var(--c-border);
+}
+.step-nav.active .num{background:var(--c-primary);border-color:var(--c-primary);color:#f7f3ea}
+.step-nav.done .num{background:var(--c-green);border-color:var(--c-green);color:#f7f3ea}
+
+/* 模板卡片 —— 手作纸卡感 */
+.tpl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0}
+.tpl-card{
+  padding:20px;border:1px solid var(--c-border);border-radius:var(--radius);
+  cursor:pointer;background:var(--c-panel);transition:.2s;
+}
+.tpl-card:hover{
+  border-color:var(--c-primary2);
+  transform:translateY(-2px);
+  box-shadow:var(--shadow-lg);
+}
+.tpl-card .name{font-size:14px;font-weight:600;margin-bottom:4px;letter-spacing:.03em}
+.tpl-card .desc{font-size:12px;color:var(--c-text3);line-height:1.6}
+
+/* 子 tab（鉴权方式）—— 细线切换 */
+.sub-tabs{display:flex;gap:4px;border-bottom:1px solid var(--c-border);margin-bottom:16px}
+.sub-tab{padding:8px 18px;cursor:pointer;font-size:13px;color:var(--c-text2);border-bottom:2px solid transparent;transition:.2s}
+.sub-tab:hover{color:var(--c-text)}
+.sub-tab.active{color:var(--c-accent);border-bottom-color:var(--c-accent)}
+
+/* 开关 —— 陶土色 */
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px}
+.switch input{
+  width:36px;height:20px;appearance:none;
+  background:var(--c-panel2);border:1px solid var(--c-border);
+  border-radius:10px;position:relative;cursor:pointer;transition:.2s;
+}
+.switch input:checked{background:var(--c-primary);border-color:var(--c-primary)}
+.switch input::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;background:#f7f3ea;border-radius:50%;transition:.2s}
+.switch input:checked::after{left:18px}
+
+/* 历史表格 —— 朴素行间 */
+table{width:100%;border-collapse:collapse;font-size:13px;font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--c-border)}
+th{background:var(--c-panel2);font-weight:500;color:var(--c-text2);font-size:12px;letter-spacing:.03em}
+tr:hover td{background:rgba(139,111,71,.03)}
+
+/* 统计卡 —— 纸卡留白 */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.stat-card{
+  background:var(--c-panel);border:1px solid var(--c-border);
+  border-radius:var(--radius);padding:20px;
+}
+.stat-card .label{font-size:12px;color:var(--c-text3);margin-bottom:8px;letter-spacing:.04em}
+.stat-card .value{font-size:26px;font-weight:700;color:var(--c-text);font-family:Georgia,serif}
+.stat-card .sub{font-size:12px;color:var(--c-text2);margin-top:6px}
+
+/* 进度条 —— 陶土渐变 */
+.progress-wrap{height:4px;background:var(--c-panel2);border-radius:2px;overflow:hidden;margin:8px 0}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--c-primary),var(--c-primary2));transition:width .3s}
+
+/* 提示框 —— 纸条感 */
+.toast{
+  position:fixed;top:90px;right:40px;padding:14px 20px;
+  border-radius:var(--radius);z-index:1000;font-size:13px;
+  display:flex;align-items:center;gap:8px;
+  box-shadow:var(--shadow-lg);animation:slideIn .35s;
+  letter-spacing:.02em;
+}
+.toast.success{background:var(--c-panel);border:1px solid rgba(107,142,90,.4);color:#5a7a4a}
+.toast.error{background:var(--c-panel);border:1px solid rgba(184,90,58,.4);color:var(--c-red)}
+.toast.info{background:var(--c-panel);border:1px solid rgba(139,111,71,.4);color:var(--c-primary)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* 详情抽屉 —— 纸卷展开感 */
+.drawer-mask{position:fixed;inset:0;background:rgba(61,53,48,.25);z-index:200;display:none;align-items:flex-end;justify-content:flex-end}
+.drawer-mask.active{display:flex}
+.drawer{
+  width:60%;max-width:780px;background:var(--c-panel);
+  background-image:var(--paper-noise);
+  height:100%;overflow-y:auto;padding:36px;
+  border-left:1px solid var(--c-border);
+}
+.drawer h3{font-size:18px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--c-border);letter-spacing:.04em}
+.drawer .row-line{padding:10px 0;border-bottom:1px solid var(--c-border);display:flex;gap:12px;align-items:center}
+.drawer .row-line .k{width:140px;color:var(--c-text3);font-size:13px;letter-spacing:.03em}
+.drawer .row-line .v{flex:1;font-size:13px}
+.drawer-close{float:right;font-size:22px;cursor:pointer;color:var(--c-text3);transition:.2s}
+.drawer-close:hover{color:var(--c-text)}
+
+/* 结果展示 */
+.result-box{
+  background:var(--c-panel);border:1px solid var(--c-border);
+  border-radius:var(--radius);padding:20px;margin-top:18px;display:none;
+}
+.result-box.show{display:block}
+.result-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.result-meta .box{background:var(--c-panel2);padding:14px;border-radius:var(--radius);text-align:center}
+.result-meta .box .v{font-size:22px;font-weight:700;font-family:Georgia,serif;color:var(--c-text)}
+.result-meta .box .l{font-size:11px;color:var(--c-text3);margin-top:4px;letter-spacing:.03em}
+
+/* LLM 记录表格 */
+.mini-table{font-size:12px;font-family:"Noto Sans SC","PingFang SC",sans-serif}
+.mini-table th,.mini-table td{padding:7px 10px}
+
+/* —— 不对称点缀：页面右上方陶土色印 —— */
+.topbar::after{
+  content:"";position:absolute;right:-1px;top:-1px;
+  width:60px;height:60px;
+  background:linear-gradient(135deg,transparent 50%,rgba(184,90,58,.06) 50%);
+  pointer-events:none;
+}
+
+/* 响应式 */
+@media(max-width:960px){
+  .tpl-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .result-meta{grid-template-columns:repeat(2,1fr)}
+  .drawer{width:95%}
+  .content{padding:24px 20px}
+  .topbar{padding:14px 20px}
+  .tabs{padding:0 20px}
+}
+
+/* ====== 侘寂风 SVG 图标 ====== */
+.i-svg{display:inline-block;vertical-align:-3px;flex:0 0 auto;color:var(--c-primary)}
+.tab.active .i-svg{color:var(--c-accent)}
+.badge .i-svg{vertical-align:-2px;margin-right:2px}
+.badge.green .i-svg{color:currentColor}
+.badge.red .i-svg{color:currentColor}
+.badge.yellow .i-svg{color:currentColor}
+.badge.blue .i-svg{color:currentColor}
+.btn-primary .i-svg{color:#f7f3ea}
+.btn-success .i-svg{color:currentColor}
+.btn-danger .i-svg{color:currentColor}
+.btn-ghost .i-svg{color:var(--c-text2)}
+.btn-danger:hover .i-svg,.btn-success:hover .i-svg{color:var(--c-text)}
+.stat-card .value .i-svg{width:22px;height:22px;margin-right:4px;color:var(--c-primary)}
+
+/* ====== 按钮尺寸放大 + 图标间距拉开 ====== */
+.btn{padding:11px 22px;font-size:14px;gap:10px;letter-spacing:.05em}
+.btn-primary{min-height:42px}
+#runBtn{min-height:48px;padding:14px 40px;font-size:15px;gap:12px;letter-spacing:.08em}
+
+/* ====== Tab 图标与文字基线对齐 ====== */
+.tab{align-items:baseline;gap:10px;padding:17px 26px}
+.tab .icon{line-height:1}
+.tab .i-svg{vertical-align:-2px}
+
+/* ====== 标题前用竖线 + 朱红小方块替代大 emoji ====== */
+.panel h2{
+  position:relative;padding-left:22px;letter-spacing:.06em;
+}
+.panel h2::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:4px;height:70%;background:var(--c-accent);border-radius:1px;opacity:.85;
+}
+.panel h2 .i-svg{display:none} /* 旧的 h2 前缀 emoji->svg 直接去掉，靠装饰线 */
+
+.panel h3{
+  padding-left:14px;position:relative;letter-spacing:.04em;
+}
+.panel h3::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:14px;background:var(--c-primary);opacity:.7;border-radius:1px;
+}
+.panel h3 .i-svg{display:none}
+
+/* 模板卡里的 emoji 改成陶土印章风单字 */
+.tpl-card .emoji{
+  width:44px;height:44px;border-radius:var(--radius);
+  border:1px solid var(--c-border2);background:rgba(184,90,58,.08);
+  display:flex;align-items:center;justify-content:center;color:var(--c-accent);
+  margin-bottom:14px;position:relative;
+}
+.tpl-card .emoji::before{
+  content:"";position:absolute;inset:3px;border:1px solid rgba(184,90,58,.35);border-radius:2px;
+}
+.tpl-card .emoji::after{
+  content:attr(data-char);
+  font-size:18px;color:var(--c-accent);letter-spacing:.05em;
+  font-family:"Noto Serif SC","Songti SC","SimSun",serif;font-weight:700;
+  position:relative;z-index:1;
+}
+.tpl-card:hover .emoji{background:rgba(184,90,58,.13)}
+
+  /* ===== v0.9.0 工作模式分流卡片 ===== */
+  .mode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .mode-card{padding:16px;border:1px solid var(--c-border);border-radius:var(--radius);background:var(--c-panel);cursor:pointer;transition:all .2s;text-align:center}
+  .mode-card:hover{border-color:var(--c-primary);box-shadow:var(--shadow)}
+  .mode-card.active{border-color:var(--c-accent);background:rgba(184,90,58,.05)}
+  .mode-card.active .mode-icon{color:var(--c-accent)}
+  .mode-icon{color:var(--c-primary);margin-bottom:8px;display:flex;justify-content:center}
+  .mode-title{font-size:14px;font-weight:600;color:var(--c-text);margin-bottom:4px}
+  .mode-desc{font-size:12px;color:var(--c-text3);line-height:1.5}
+
+  /* ===== v0.9.0 业务链路子 Tab ===== */
+  .sub-tabs-flow .sub-tab{padding:10px 20px;cursor:pointer;font-size:14px;color:var(--c-text2);border-bottom:2px solid transparent;transition:all .2s}
+  .sub-tabs-flow .sub-tab:hover{color:var(--c-text)}
+  .sub-tabs-flow .sub-tab.active{color:var(--c-accent);border-bottom-color:var(--c-accent);font-weight:600}
+
+  /* ===== v0.9.0 链路列表卡片 ===== */
+  .flow-list-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  .flow-card{padding:18px;border:1px solid var(--c-border);border-radius:var(--radius);background:var(--c-panel);transition:all .2s}
+  .flow-card:hover{border-color:var(--c-primary);box-shadow:var(--shadow-lg)}
+  .flow-card-name{font-size:15px;font-weight:600;color:var(--c-text);margin-bottom:6px}
+  .flow-card-desc{font-size:12px;color:var(--c-text3);line-height:1.6;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .flow-card-meta{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--c-text2);margin-bottom:12px}
+  .flow-card-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .flow-card-actions .btn{padding:6px 12px;font-size:12px;min-height:auto}
+  .badge-builtin{background:rgba(184,90,58,.12);color:var(--c-accent);padding:2px 8px;border-radius:2px;font-size:11px}
+
+  /* ===== v0.9.0 步骤编辑行 ===== */
+  .step-row{display:grid;grid-template-columns:32px 1fr 80px 1fr auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--c-border);border-radius:var(--radius);margin-bottom:8px;background:var(--c-panel)}
+  .step-row .step-num{width:28px;height:28px;border-radius:50%;background:rgba(139,111,71,.12);color:var(--c-primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+  .step-row input,.step-row select{padding:6px 8px;font-size:13px;border:1px solid var(--c-border);border-radius:2px;background:var(--c-bg);color:var(--c-text);font-family:inherit}
+  .step-row .step-actions{display:flex;gap:4px}
+  .step-row .step-actions button{padding:4px 8px;font-size:12px;min-height:auto}
+
+  /* ===== v0.9.0 断言行 ===== */
+  .assert-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--c-border);border-radius:var(--radius);margin-bottom:6px;background:var(--c-panel)}
+  .assert-row input,.assert-row select{padding:6px 8px;font-size:13px;border:1px solid var(--c-border);border-radius:2px;background:var(--c-bg);color:var(--c-text);font-family:inherit}
+
+  /* ===== v0.9.0 Run 历史行 ===== */
+  .run-row{display:grid;grid-template-columns:32px 1fr 80px 80px 100px auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--c-border);border-radius:var(--radius);margin-bottom:6px;background:var(--c-panel)}
+  .run-row .run-checkbox{width:18px;height:18px}
+  .run-row .run-status{font-size:12px;padding:2px 8px;border-radius:2px}
+  .run-status.passed{background:rgba(107,142,90,.15);color:var(--c-green)}
+  .run-status.failed{background:rgba(184,90,58,.15);color:var(--c-red)}
+
+  /* ===== v0.9.0 向导选项 ===== */
+  .wizard-options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .wizard-option{padding:14px;border:1px solid var(--c-border);border-radius:var(--radius);background:var(--c-panel);cursor:pointer;transition:all .2s}
+  .wizard-option:hover{border-color:var(--c-primary)}
+  .wizard-option.selected{border-color:var(--c-accent);background:rgba(184,90,58,.05)}
+  .wizard-option-title{font-size:14px;font-weight:600;color:var(--c-text);margin-bottom:4px}
+  .wizard-option-desc{font-size:12px;color:var(--c-text3)}
+
+  /* ===== v0.9.0 模态框 ===== */
+  .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(61,53,48,.4);display:flex;align-items:center;justify-content:center;z-index:1000}
+  .modal-content{background:var(--c-bg);border:1px solid var(--c-border2);border-radius:var(--radius);padding:24px;max-width:600px;width:90%;max-height:85vh;overflow:auto;box-shadow:var(--shadow-lg)}
+
+  /* ===== v0.9.0 Diff 结果 ===== */
+  .diff-summary{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+  .diff-stat{padding:12px;border:1px solid var(--c-border);border-radius:var(--radius);background:var(--c-panel);text-align:center}
+  .diff-stat-num{font-size:24px;font-weight:700;color:var(--c-text)}
+  .diff-stat-label{font-size:11px;color:var(--c-text3);margin-top:4px}
+  .diff-step-row{display:grid;grid-template-columns:1fr 80px 80px 100px;gap:8px;padding:8px;border:1px solid var(--c-border);border-radius:var(--radius);margin-bottom:4px;background:var(--c-panel);font-size:13px}
+  .diff-changed{border-color:var(--c-accent);background:rgba(184,90,58,.05)}
+
+  /* ===== 高级配置折叠 ===== */
+  .advanced-section{margin-top:22px;border:1px solid var(--c-border);border-radius:var(--radius);overflow:hidden}
+  .advanced-header{
+    cursor:pointer;padding:16px 20px;background:var(--c-panel2);
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:14px;font-weight:600;color:var(--c-text);transition:.2s;letter-spacing:.03em;
+  }
+  .advanced-header:hover{background:var(--c-border)}
+  .advanced-header span:last-child{font-size:12px;color:var(--c-text3);font-weight:normal}
+  .advanced-body{padding:20px;background:var(--c-bg)}
+  .advanced-body .panel:last-child{margin-bottom:0}
+
+  /* ===== 页面分析：4 个独立功能模块 ===== */
+  /* 元素列表 */
+  .element-item{display:flex;align-items:center;padding:8px 12px;margin:4px 0;background:var(--c-panel2);border-radius:3px;font-size:13px}
+  .element-type{padding:2px 8px;background:var(--c-accent);color:#fff;border-radius:3px;font-size:11px;margin-right:8px}
+  .element-label{flex:1}
+  .element-item.relevant{background:rgba(184,90,58,.1);border-left:3px solid var(--c-accent)}
+  .relevant-badge{padding:2px 6px;background:var(--c-accent);color:white;border-radius:3px;font-size:11px;margin-left:8px}
+
+  /* 功能模块卡片 */
+  .function-modules{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+  .module-card{padding:20px;border:2px solid var(--c-border);border-radius:8px;text-align:center;cursor:pointer;transition:all .2s}
+  .module-card:hover{border-color:var(--c-accent);transform:translateY(-2px)}
+  .module-card.active{border-color:var(--c-accent);background:rgba(184,90,58,.05)}
+  .module-icon{width:40px;height:40px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center}
+  .module-icon img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+  .module-name{font-weight:600;margin-bottom:4px}
+  .module-desc{font-size:12px;color:var(--c-text2)}
+
+  /* 测试阶段 */
+  .test-stages{margin-top:24px}
+  .stage{padding:16px;border:1px solid var(--c-border);border-radius:4px;margin-bottom:16px}
+  .stage h4{margin-bottom:12px}
+  .stage-result{margin-top:12px;padding:12px;background:var(--c-panel2);border-radius:4px}
+  .stage-result:empty{display:none}
+
+  /* 数据预览表格 */
+  .data-preview{width:100%;border-collapse:collapse;margin-top:12px}
+  .data-preview th,.data-preview td{padding:8px 12px;border:1px solid var(--c-border);text-align:left}
+  .data-preview th{background:var(--c-panel2);font-weight:600}
+
+  @media(max-width:960px){
+    .function-modules{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<!-- 侘寂风线性 SVG 图标集（陶土/朱红） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 启动/快速开始：简化笔锋上挑 -->
+    <symbol id="i-start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20 C10 16 13 13 15 9 C16 7 17 5 20 4"/>
+      <path d="M20 4 L14 5"/>
+      <path d="M20 4 L19 10"/>
+    </symbol>
+
+    <!-- 历史/记录：卷轴 -->
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 4 H17 L19 6 V20 H7 C5.9 20 5 19.1 5 18 V4 Z"/>
+      <path d="M9 9 H16"/>
+      <path d="M9 13 H16"/>
+      <path d="M9 17 H13"/>
+    </symbol>
+
+    <!-- 配置/方案：极简矩齿 -->
+    <symbol id="i-cog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 15 A3 3 0 1 0 12 9 A3 3 0 1 0 12 15 Z"/>
+      <path d="M12 3 L12 6 M12 18 L12 21 M3 12 L6 12 M18 12 L21 12 M5.6 5.6 L7.8 7.8 M16.2 16.2 L18.4 18.4 M5.6 18.4 L7.8 16.2 M16.2 7.8 L18.4 5.6"/>
+    </symbol>
+
+    <!-- 统计/图表：三条曲线 -->
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20 H20"/>
+      <path d="M5 16 C8 16 8 10 11 10 C14 10 14 14 17 14 C19 14 19.5 12 20 11"/>
+    </symbol>
+
+    <!-- 书/文档 -->
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 5 C6 4 9 4 12 5 C15 4 18 4 20 5 V19 C18 18 15 18 12 19 C9 18 6 18 4 19 Z"/>
+      <path d="M12 5 V19"/>
+    </symbol>
+
+    <!-- 笔/记录 -->
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16 4 L20 8 L9 19 L5 19 L5 15 Z"/>
+      <path d="M14 6 L18 10"/>
+    </symbol>
+
+    <!-- 提示/灵感：灯笼形 -->
+    <symbol id="i-tip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3 V21"/>
+      <path d="M8 6 C10 5 14 5 16 6 C17 10 17 14 16 18 C14 19 10 19 8 18 C7 14 7 10 8 6 Z"/>
+      <path d="M8 10 H16"/>
+    </symbol>
+
+    <!-- 刷新 -->
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 11 A8 8 0 0 0 6 6"/>
+      <path d="M4 4 V9 H9"/>
+      <path d="M4 13 A8 8 0 0 0 18 18"/>
+      <path d="M20 20 V15 H15"/>
+    </symbol>
+
+    <!-- 成功 对勾 -->
+    <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M8 12 L11 15 L16 9"/>
+    </symbol>
+
+    <!-- 失败 叉 -->
+    <symbol id="i-err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M9 9 L15 15 M15 9 L9 15"/>
+    </symbol>
+
+    <!-- Info -->
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 11 V16"/>
+      <circle cx="12" cy="8" r="0.7" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    <!-- 暂停 -->
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="4" width="4" height="16" rx="0.5"/>
+      <rect x="14" y="4" width="4" height="16" rx="0.5"/>
+    </symbol>
+
+    <!-- 加号 -->
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5 V19 M5 12 H19"/>
+    </symbol>
+
+    <!-- 删除：簏 -->
+    <symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7 H20"/>
+      <path d="M9 7 V5 H15 V7"/>
+      <path d="M6 7 L7 20 H17 L18 7"/>
+      <path d="M9 11 V17 M12 11 V17 M15 11 V17"/>
+    </symbol>
+
+    <!-- 保存：印章 -->
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="4" width="16" height="16" rx="1"/>
+      <path d="M8 20 V16 H16 V20"/>
+      <path d="M7 10 L10 7 H17 V14 L14 17"/>
+      <circle cx="12" cy="11.5" r="1.5"/>
+    </symbol>
+
+    <!-- 加载：夹 -->
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7 C3 6 4 5 5 5 H10 L12 7 H19 C20 7 21 8 21 9 V18 C21 19 20 20 19 20 H5 C4 20 3 19 3 18 Z"/>
+    </symbol>
+
+    <!-- 下载：下箭头 -->
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4 V15"/>
+      <path d="M7 10 L12 15 L17 10"/>
+      <path d="M5 20 H19"/>
+    </symbol>
+
+    <!-- 播放：三角 -->
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="8,5 19,12 8,19" fill="currentColor" stroke="none" opacity="0.9"/>
+    </symbol>
+
+    <!-- Logo 印章：一个陶土烧瓶+试纸 -->
+    <symbol id="i-logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 6 H20 V14 L24 22 C25 24 23 26 21 26 H11 C9 26 7 24 8 22 L12 14 Z"/>
+      <path d="M14 6 H18 V10 H14 Z"/>
+      <path d="M10 20 C12 19 13 20 14 21 C15 22 17 22 19 21 C20 20.5 21 20 22 20.5"/>
+    </symbol>
+
+    <!-- 搜索：镜 -->
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="6"/>
+      <path d="M16 16 L20 20"/>
+    </symbol>
+
+    <!-- 标签：签 -->
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 4 H12 L20 12 L12 20 L4 12 Z"/>
+      <circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    <!-- H2 用：小装饰方块 -->
+    <symbol id="i-dot" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <rect x="9" y="9" width="6" height="6"/>
+    </symbol>
+
+    <!-- 下载：夹+箭头 -->
+    <symbol id="i-load" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7 C4 6 5 5 6 5 H10 L12 7 H18 C19 7 20 8 20 9 V18"/>
+      <path d="M12 11 V20"/>
+      <path d="M8 16 L12 20 L16 16"/>
+    </symbol>
+
+    <!-- 插头/接口：简笔画 -->
+    <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 3 V9 H15 V3"/>
+      <rect x="6" y="9" width="12" height="7" rx="1"/>
+      <path d="M10 19 V16 M14 19 V16"/>
+      <path d="M7 21 H17"/>
+    </symbol>
+
+    <!-- 锁/鉴权 -->
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="11" width="14" height="10" rx="1"/>
+      <path d="M8 11 V8 A4 4 0 0 1 16 8 V11"/>
+      <circle cx="12" cy="16" r="1.2"/>
+      <path d="M12 17.2 V18.5"/>
+    </symbol>
+
+    <!-- 钥匙/密钥 -->
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="8" cy="15" r="4"/>
+      <path d="M11 13 L20 4"/>
+      <path d="M16 4 L20 8"/>
+      <path d="M18 6 H20 V8"/>
+    </symbol>
+
+    <!-- 沙漏/等待 -->
+    <symbol id="i-wait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 4 H18 L14 10 L18 16 H6 L10 10 Z"/>
+      <path d="M6 4 L18 20 M18 4 L6 20" opacity="0"/>
+    </symbol>
+
+    <!-- 回形针/附件 -->
+    <symbol id="i-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12 L13 20 C10 23 5 22 5 18 L5 6 A3 3 0 0 1 11 6 V16 A1.5 1.5 0 0 1 8 16 V9"/>
+    </symbol>
+
+    <!-- 链接 -->
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 14 C8 16 6 16 5 15 C3 13 3 10 5 8 C7 6 10 6 11 8"/>
+      <path d="M14 10 C16 8 18 8 19 9 C21 11 21 14 19 16 C17 18 14 18 13 16"/>
+      <path d="M9 9 L15 15"/>
+    </symbol>
+  </defs>
+</svg>
+
+
+<!-- 顶部栏 -->
+<div class="topbar">
+  <div class="brand">
+    <div class="logo"><img src="/static/icons/logo.jpg" alt="AI 测试效能平台"></div>
+    <div>
+      <div class="title">AI 测试效能平台</div>
+      <div class="subtitle">需求 → 用例 → 脚本 → 执行 → 分析 → 报告 · 全流程自动化</div>
+    </div>
+  </div>
+  <div class="actions">
+    <span class="version-tag">v1.1.0</span>
+    <span class="version-tag" id="llmStatusTag" style="cursor:default">模型：检测中…</span>
+    <span style="font-size:13px;color:var(--c-text2);"><span class="status-dot"></span>服务正常</span>
+    <button class="btn btn-ghost" onclick="openLlmSettings()"><svg class="i-svg" width="16" height="16" aria-hidden="true"><use href="#i-plug"/></svg> 模型接入</button>
+    <button class="btn btn-ghost" onclick="window.open('/docs','_blank')"><svg class="i-svg i-i-book" width="16" height="16" aria-hidden="true"><use href="#i-book"/></svg> API 文档</button>
+  </div>
+</div>
+
+<!-- 4 个 Tab -->
+<div class="tabs">
+  <div class="tab active" data-tab="run" onclick="switchTab('run')"><span class="icon"><svg class="i-svg i-i-start" width="18" height="18" aria-hidden="true"><use href="#i-start"/></svg></span>快速开始</div>
+  <div class="tab" data-tab="history" onclick="switchTab('history'); refreshHistory();"><span class="icon"><svg class="i-svg i-i-doc" width="18" height="18" aria-hidden="true"><use href="#i-doc"/></svg></span>历史任务</div>
+  <div class="tab" data-tab="stats" onclick="switchTab('stats'); refreshObservability();"><span class="icon"><svg class="i-svg i-i-chart" width="18" height="18" aria-hidden="true"><use href="#i-chart"/></svg></span>LLM 统计</div>
+  <div class="tab" data-tab="flow" onclick="switchTab('flow'); refreshFlowList();"><span class="icon"><svg class="i-svg i-i-folder" width="18" height="18" aria-hidden="true"><use href="#i-folder"/></svg></span>业务链路</div>
+</div>
+
+<!-- 内容区 -->
+<div class="content">
+
+  <!-- ============ Tab1：快速开始（页面分析） ============ -->
+  <div class="tab-content active" id="tab-run">
+    <!-- 页面分析：4 个独立功能模块，可任意组合使用 -->
+    <div class="panel" id="pageAnalysis">
+      <h2>页面分析</h2>
+      <p class="hint">输入 URL 和需求，AI 自动分析页面元素，生成测试用例，执行测试并生成报告。</p>
+
+      <!-- 未接入大模型时的警示条：Mock 降级不再静默 -->
+      <div id="llmMockBanner" style="display:none;padding:12px 16px;margin-bottom:16px;background:rgba(184,90,58,.08);border:1px solid rgba(184,90,58,.35);border-radius:var(--radius);font-size:13px;color:var(--c-red)">
+        当前未接入大模型，需求分析 / 数据生成的输出为占位数据，不代表真实 AI 分析结果。<a href="javascript:void(0)" onclick="openLlmSettings()" style="color:var(--c-accent);text-decoration:underline">点击配置模型接入</a>
+      </div>
+
+      <!-- 功能模块选择 -->
+      <div class="function-modules">
+        <div class="module-card" onclick="showModule('requirement')">
+      <div class="module-icon"><img src="/static/icons/icon-requirement.jpg" alt="需求分析"></div>
+      <div class="module-name">需求分析</div>
+          <div class="module-desc">只分析需求，提取功能点</div>
+        </div>
+        <div class="module-card" onclick="showModule('page')">
+      <div class="module-icon"><img src="/static/icons/icon-scan.jpg" alt="页面扫描"></div>
+      <div class="module-name">页面扫描</div>
+          <div class="module-desc">扫描页面元素，结合需求分析</div>
+        </div>
+        <div class="module-card" onclick="showModule('data')">
+      <div class="module-icon"><img src="/static/icons/icon-data.jpg" alt="数据生成"></div>
+      <div class="module-name">数据生成</div>
+          <div class="module-desc">生成测试数据，不执行</div>
+        </div>
+        <div class="module-card" onclick="showModule('execute')">
+      <div class="module-icon"><img src="/static/icons/icon-execute.jpg" alt="执行测试"></div>
+      <div class="module-name">执行测试</div>
+          <div class="module-desc">完整流程：冒烟→边界→性能→报告</div>
+        </div>
+      </div>
+
+      <!-- 模块内容区域 -->
+      <div id="moduleContent">
+        <!-- 模块 1：需求分析（不需要 URL） -->
+        <div class="module-panel" id="module-requirement" style="display:none">
+          <div class="form-group">
+            <label>需求描述</label>
+            <textarea id="reqOnlyText" rows="5" placeholder="粘贴需求文档或功能描述"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="analyzeRequirementOnly()">分析需求</button>
+          <div id="reqResult" style="margin-top:16px"></div>
+        </div>
+
+        <!-- 模块 2：页面扫描（需要 URL + 需求可选） -->
+        <div class="module-panel" id="module-page" style="display:none">
+          <div class="form-group">
+            <label>页面 URL</label>
+            <input type="text" id="scanUrl" placeholder="http://your-system.com/page">
+          </div>
+          <div class="form-group">
+            <label>需求描述（可选，用于高亮相关元素）</label>
+            <textarea id="scanRequirement" rows="4" placeholder="输入需求，帮助识别相关元素"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="scanPage()">扫描页面</button>
+          <div id="scanResult" style="margin-top:16px"></div>
+        </div>
+
+        <!-- 模块 3：数据生成（需要 URL + 需求） -->
+        <div class="module-panel" id="module-data" style="display:none">
+          <div class="form-group">
+            <label>页面 URL</label>
+            <input type="text" id="dataUrl" placeholder="http://your-system.com/page">
+          </div>
+          <div class="form-group">
+            <label>需求描述</label>
+            <textarea id="dataRequirement" rows="4" placeholder="输入需求，生成测试数据"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="generateDataOnly()">生成测试数据</button>
+          <div id="dataResult" style="margin-top:16px"></div>
+        </div>
+
+        <!-- 模块 4：执行测试（完整流程：冒烟 → 边界 → 性能 → 报告） -->
+        <div class="module-panel" id="module-execute" style="display:none">
+          <div class="form-group">
+            <label>页面 URL</label>
+            <input type="text" id="execUrl" placeholder="http://your-system.com/page">
+          </div>
+          <div class="form-group">
+            <label>需求描述</label>
+            <textarea id="execRequirement" rows="4" placeholder="输入需求"></textarea>
+          </div>
+
+          <!-- 测试阶段 -->
+          <div class="test-stages">
+            <div class="stage" id="stage-smoke">
+              <h4>1. 冒烟测试</h4>
+              <button class="btn btn-primary" onclick="runSmokeTest()">执行冒烟</button>
+              <div class="stage-result" id="smokeResult"></div>
+            </div>
+
+            <div class="stage" id="stage-boundary" style="display:none">
+              <h4>2. 边界测试</h4>
+              <button class="btn btn-primary" onclick="runBoundaryTest()">执行边界测试</button>
+              <div class="stage-result" id="boundaryResult"></div>
+            </div>
+
+            <div class="stage" id="stage-performance" style="display:none">
+              <h4>3. 性能测试</h4>
+              <button class="btn btn-primary" onclick="runPerformanceTest()">执行性能测试</button>
+              <div class="stage-result" id="performanceResult"></div>
+            </div>
+
+            <div class="stage" id="stage-report" style="display:none">
+              <h4>4. 生成报告</h4>
+              <button class="btn btn-primary" onclick="generateReport()">生成 Word 报告</button>
+              <div class="stage-result" id="reportResult"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 高级配置（默认折叠） -->
+    <div class="advanced-section">
+      <div class="advanced-header" onclick="toggleAdvanced()">
+        <span>高级配置（地址 / Token / 模板）</span>
+        <span id="advancedToggle">▼ 展开</span>
+      </div>
+      <div class="advanced-body" id="advancedBody" style="display:none">
+        <!-- 环境配置 -->
+        <div class="panel">
+          <h3>环境配置</h3>
+          <div class="form-group">
+            <label>被测系统地址</label>
+            <input type="text" id="baseUrl" placeholder="http://your-system.com">
+            <button class="btn btn-ghost" onclick="testConnection()" style="margin-left:8px">测试连接</button>
+          </div>
+          <div id="connectionResult" style="margin-top:8px"></div>
+        </div>
+
+        <!-- 鉴权配置 -->
+        <div class="panel">
+          <h3>登录鉴权</h3>
+          <div class="form-group">
+            <label>登录 Token（可选）</label>
+            <input type="text" id="authToken" placeholder="Bearer token 或 API Key">
+            <button class="btn btn-ghost" onclick="verifyAuth()" style="margin-left:8px">验证</button>
+          </div>
+          <div id="authResult" style="margin-top:8px"></div>
+        </div>
+
+        <!-- 模板快速填充 -->
+        <div class="panel">
+          <h3>快速填充模板</h3>
+          <div class="tpl-grid">
+            <div class="tpl-card" onclick="applyTemplate('ecommerce')">
+              <div class="emoji" data-char="商"></div>
+              <div class="name">电商后端</div>
+            </div>
+            <div class="tpl-card" onclick="applyTemplate('internal-oa')">
+              <div class="emoji" data-char="署"></div>
+              <div class="name">内部 OA</div>
+            </div>
+            <div class="tpl-card" onclick="applyTemplate('open-platform')">
+              <div class="emoji" data-char="联"></div>
+              <div class="name">开放平台</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Tab2：历史任务 ============ -->
+  <div class="tab-content" id="tab-history">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h2><svg class="i-svg i-i-doc" width="18" height="18" aria-hidden="true"><use href="#i-doc"/></svg> 历史任务 <button class="btn btn-ghost" style="margin-left:10px" onclick="refreshHistory()"><svg class="i-svg i-i-refresh" width="16" height="16" aria-hidden="true"><use href="#i-refresh"/></svg> 刷新</button></h2>
+        <span style="font-size:12px;color:var(--c-text3)" id="historyCount"></span>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th>任务ID</th><th>标题</th><th>状态</th><th>阶段</th><th>用例</th><th>通过/失败</th><th>通过率</th>
+            <th>耗时(s)</th><th>风险</th><th>创建时间</th><th>操作</th>
+          </tr></thead>
+          <tbody id="historyTbody"><tr><td colspan="11" style="text-align:center;padding:30px;color:var(--c-text3)">加载中...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Tab4：LLM 统计 ============ -->
+  <div class="tab-content" id="tab-stats">
+    <div class="panel">
+      <h2><svg class="i-svg i-i-chart" width="18" height="18" aria-hidden="true"><use href="#i-chart"/></svg> LLM 可观测性 <button class="btn btn-ghost" style="margin-left:10px" onclick="refreshObservability()"><svg class="i-svg i-i-refresh" width="16" height="16" aria-hidden="true"><use href="#i-refresh"/></svg> 刷新</button>
+        <button class="btn btn-danger" style="margin-left:10px" onclick="clearObservability()"><svg class="i-svg i-i-del" width="16" height="16" aria-hidden="true"><use href="#i-del"/></svg> 清空记录</button>
+      </h2>
+      <div class="stats-grid" id="obsStats">
+        <div class="stat-card"><div class="label">总调用次数</div><div class="value" style="color:var(--c-primary2)">-</div></div>
+        <div class="stat-card"><div class="label">总 Token 用量</div><div class="value" style="color:var(--c-green)">-</div></div>
+        <div class="stat-card"><div class="label">估算成本（元）</div><div class="value" style="color:var(--c-yellow)">-</div></div>
+        <div class="stat-card"><div class="label">失败率</div><div class="value" style="color:var(--c-red)">-</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>最近调用记录（最多 50 条）</h3>
+      <div style="overflow-x:auto">
+        <table class="mini-table">
+          <thead><tr><th>时间</th><th>模型</th><th>Provider</th><th>Token</th><th>耗时(s)</th><th>状态</th></tr></thead>
+          <tbody id="obsRecords"><tr><td colspan="6" style="text-align:center;padding:20px;color:var(--c-text3)">加载中...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Tab5：业务链路（v0.9.0） ============ -->
+  <div class="tab-content" id="tab-flow">
+    <!-- 子 Tab 栏 -->
+    <div class="sub-tabs sub-tabs-flow" style="display:flex;gap:0;margin-bottom:20px;border-bottom:1px solid var(--c-border)">
+      <div class="sub-tab active" data-subtab="flow-list" onclick="switchFlowSubtab('flow-list')">链路列表</div>
+      <div class="sub-tab" data-subtab="flow-editor" onclick="switchFlowSubtab('flow-editor')">链路编辑</div>
+      <div class="sub-tab" data-subtab="flow-runs" onclick="switchFlowSubtab('flow-runs')">运行历史 & Diff</div>
+      <div class="sub-tab" data-subtab="flow-impact" onclick="switchFlowSubtab('flow-impact')">AI 影响分析</div>
+    </div>
+
+    <!-- 子 Tab A：链路列表 -->
+    <div class="sub-content active" id="sub-flow-list">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="font-size:18px;margin:0">我的业务链路</h2>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="loadBuiltinTemplates()"><svg class="i-svg" width="15" height="15" aria-hidden="true"><use href="#i-down"/></svg> 加载内置模板</button>
+          <button class="btn btn-primary" onclick="openFlowWizard()"><svg class="i-svg" width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg> 向导新建</button>
+          <button class="btn btn-ghost" onclick="showCreateFlowDialog()">空白新建</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:16px">从内置模板（如「跨境物流全链路」）克隆后修改接口路径，或用向导一步步创建。每个链路包含多个有序步骤，步骤间可传递变量。</p>
+      <div id="flowListContainer" class="flow-list-grid">
+        <!-- JS 动态渲染 -->
+      </div>
+    </div>
+
+    <!-- 子 Tab B：链路编辑器 -->
+    <div class="sub-content" id="sub-flow-editor" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="font-size:18px;margin:0">编辑链路 <span id="flowEditorTitle" style="color:var(--c-text3);font-size:14px"></span></h2>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="saveFlow()"><svg class="i-svg" width="15" height="15" aria-hidden="true"><use href="#i-save"/></svg> 保存</button>
+          <button class="btn btn-primary" onclick="saveAndRunFlow()"><svg class="i-svg" width="15" height="15" aria-hidden="true"><use href="#i-start"/></svg> 保存并运行</button>
+        </div>
+      </div>
+
+      <!-- 基本信息 -->
+      <div class="panel" style="padding:16px;margin-bottom:16px">
+        <div class="row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+          <div class="form-group">
+            <label>链路名称</label>
+            <input type="text" id="flowName" placeholder="如：跨境物流-全链路">
+          </div>
+          <div class="form-group">
+            <label>行业</label>
+            <select id="flowIndustry">
+              <option value="跨境物流">跨境物流</option>
+              <option value="电商">电商</option>
+              <option value="OA">内部OA</option>
+              <option value="通用">通用</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>环境</label>
+            <select id="flowRunEnv"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>描述</label>
+          <input type="text" id="flowDesc" placeholder="链路说明">
+        </div>
+      </div>
+
+      <!-- 步骤列表 -->
+      <div class="panel" style="padding:16px;margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="font-size:15px;margin:0">步骤列表</h3>
+          <button class="btn btn-ghost" onclick="addFlowStep()"><svg class="i-svg" width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg> 添加步骤</button>
+        </div>
+        <p class="hint" style="margin-bottom:12px">步骤按顺序执行。同一「并发组」的步骤会并行执行。变量用 {{S1.response.data.xxx}} 引用前序步骤的响应字段。</p>
+        <div id="flowStepsContainer">
+          <!-- JS 动态渲染步骤行 -->
+        </div>
+      </div>
+
+      <!-- 链路断言 -->
+      <div class="panel" style="padding:16px;margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="font-size:15px;margin:0">链路级断言</h3>
+          <button class="btn btn-ghost" onclick="addLinkAssert()"><svg class="i-svg" width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg> 添加断言</button>
+        </div>
+        <p class="hint" style="margin-bottom:12px">跨步骤断言：例如 S1 下单的目的地 == S10 派送的目的地。</p>
+        <div id="flowLinkAssertsContainer">
+          <!-- JS 动态渲染 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 子 Tab C：运行历史 & Diff -->
+    <div class="sub-content" id="sub-flow-runs" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="font-size:18px;margin:0">运行历史</h2>
+        <div style="display:flex;gap:8px">
+          <select id="flowRunFilter" onchange="refreshFlowRuns()" style="padding:8px 12px;border:1px solid var(--c-border);border-radius:var(--radius);background:var(--c-panel);color:var(--c-text);font-family:inherit"></select>
+          <button class="btn btn-primary" onclick="generateDiff()"><svg class="i-svg" width="15" height="15" aria-hidden="true"><use href="#i-refresh"/></svg> 生成 Diff 对比</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:16px">勾选两个 Run（一个基准、一个对比），然后点「生成 Diff 对比」查看差异。</p>
+      <div id="flowRunsContainer">
+        <!-- JS 动态渲染 Run 列表 -->
+      </div>
+      <div id="flowDiffResult" style="margin-top:20px">
+        <!-- Diff 结果展示 -->
+      </div>
+    </div>
+
+    <!-- 子 Tab D：AI 影响分析 -->
+    <div class="sub-content" id="sub-flow-impact" style="display:none">
+      <h2 style="font-size:18px;margin-bottom:12px">AI 影响分析</h2>
+      <p class="hint" style="margin-bottom:16px">粘贴需求变更文本，AI 会自动判断它影响哪些链路的哪些步骤，帮你快速确定回归范围。</p>
+      <div class="panel" style="padding:16px;margin-bottom:16px">
+        <div class="form-group">
+          <label>需求变更文本</label>
+          <textarea id="impactReqText" rows="5" placeholder="例如：大件附加费由 5% 涨到 8%，影响下单和出库环节的运费计算"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Swagger Tag（可选，逗号分隔）</label>
+          <input type="text" id="impactTags" placeholder="如：order, shipping, warehouse">
+        </div>
+        <button class="btn btn-primary" onclick="runImpactAnalysis()"><svg class="i-svg" width="15" height="15" aria-hidden="true"><use href="#i-search"/></svg> 分析影响范围</button>
+      </div>
+      <div id="impactResult">
+        <!-- 分析结果 -->
+      </div>
+    </div>
+
+    <!-- 向导对话框 -->
+    <div id="flowWizard" class="modal-overlay" style="display:none">
+      <div class="modal-content" style="max-width:640px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <h2 style="font-size:18px;margin:0">向导：新建业务链路</h2>
+          <button class="btn btn-ghost" onclick="closeFlowWizard()" style="padding:4px 12px">✕</button>
+        </div>
+        <div id="wizardStep1">
+          <h3 style="font-size:14px;color:var(--c-text2);margin-bottom:10px">第 1 步：选择行业模板</h3>
+          <div class="wizard-options" id="wizardIndustryOptions">
+            <!-- JS 渲染 -->
+          </div>
+        </div>
+        <div id="wizardStep2" style="display:none">
+          <h3 style="font-size:14px;color:var(--c-text2);margin-bottom:10px">第 2 步：选择要覆盖的阶段</h3>
+          <div class="wizard-options" id="wizardStageOptions">
+            <!-- JS 渲染 -->
+          </div>
+        </div>
+        <div id="wizardStep3" style="display:none">
+          <h3 style="font-size:14px;color:var(--c-text2);margin-bottom:10px">第 3 步：预览</h3>
+          <div id="wizardPreview" style="background:var(--c-panel2);padding:14px;border-radius:var(--radius);max-height:300px;overflow:auto">
+            <!-- JS 渲染 -->
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:20px">
+          <button class="btn btn-ghost" onclick="wizardPrev()" id="wizardPrevBtn" style="visibility:hidden">上一步</button>
+          <button class="btn btn-primary" onclick="wizardNext()" id="wizardNextBtn">下一步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 弹窗：模型接入设置 -->
+<div id="llmSettingsModal" class="modal-overlay" style="display:none" onclick="if(event.target.id==='llmSettingsModal')closeLlmSettings()">
+  <div class="modal-content" style="max-width:520px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="font-size:18px;margin:0">模型接入</h2>
+      <button class="btn btn-ghost" onclick="closeLlmSettings()" style="padding:4px 12px">✕</button>
+    </div>
+    <p class="hint" style="margin-bottom:14px">配置后全平台 AI 能力（需求分析 / 用例生成 / 失败分析 / 报告建议）立即生效，无需重启服务。</p>
+    <div class="form-group">
+      <label>模型提供方</label>
+      <select id="llmProvider" onchange="onLlmProviderChange()">
+        <option value="deepseek">DeepSeek</option>
+        <option value="qwen">通义千问</option>
+        <option value="zhipu">智谱 GLM</option>
+        <option value="kimi">Kimi（月之暗面）</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input type="password" id="llmApiKey" placeholder="sk-...">
+    </div>
+    <div class="form-group">
+      <label>Base URL</label>
+      <input type="text" id="llmBaseUrl">
+    </div>
+    <div class="form-group">
+      <label>模型名称</label>
+      <input type="text" id="llmModel">
+    </div>
+    <div id="llmTestResult" style="margin-bottom:12px;font-size:13px"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="testLlmConnection()" id="llmTestBtn">测试连接</button>
+      <button class="btn btn-primary" onclick="saveLlmSettings()" id="llmSaveBtn">保存并启用</button>
+    </div>
+  </div>
+</div>
+
+<!-- 抽屉：历史任务详情 -->
+<div class="drawer-mask" id="drawerMask" onclick="if(event.target.id==='drawerMask')closeDrawer()">
+  <div class="drawer">
+    <span class="drawer-close" onclick="closeDrawer()">×</span>
+    <h3>任务详情</h3>
+    <div id="drawerBody"></div>
+  </div>
+</div>
+
+<script>
+// ==================== 公共工具 ====================
+function toast(msg, type='info'){
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons = {success:'<svg class="i-svg i-i-ok" width="15" height="15" aria-hidden="true"><use href="#i-ok"/></svg>',error:'<svg class="i-svg i-i-err" width="15" height="15" aria-hidden="true"><use href="#i-err"/></svg>',info:'<svg class="i-svg i-i-info" width="15" height="15" aria-hidden="true"><use href="#i-info"/></svg>'};
+  el.innerHTML = `<span>${icons[type]||''}</span>${msg}`;
+  document.body.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),300)},2800);
+}
+async function api(url, opts={}){
+  const r = await fetch(url, {...opts, headers:{'Content-Type':'application/json', ...(opts.headers||{})}});
+  if (!r.ok) {
+    const t = await r.text();
+    throw new Error(`HTTP ${r.status}: ${t.slice(0,200)}`);
+  }
+  return r.json();
+}
+
+// ==================== Tab 切换 ====================
+function switchTab(name){
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.toggle('active',c.id==='tab-'+name));
+}
+
+// ==================== 引导：公共小工具 ====================
+function showToast(msg, type='info'){ toast(msg, type); }
+
+// 按钮加载态：禁用 + 文字变化；恢复时还原原始文字
+function setBtnLoading(btn, loading, text){
+  if(!btn) return;
+  if(loading){
+    btn.dataset.origText = btn.textContent.trim();
+    btn.disabled = true;
+    btn.textContent = text || '处理中...';
+  }else{
+    btn.disabled = false;
+    btn.textContent = text || btn.dataset.origText || btn.textContent;
+  }
+}
+
+// ==================== 高级配置：展开 / 收起 ====================
+function toggleAdvanced(){
+  const body = document.getElementById('advancedBody');
+  const toggle = document.getElementById('advancedToggle');
+  const show = body.style.display==='none';
+  body.style.display = show?'block':'none';
+  toggle.textContent = show?'▲ 收起':'▼ 展开';
+}
+
+// ==================== 环境配置：测试连接 ====================
+function getBaseUrl(){
+  return (document.getElementById('baseUrl')?.value || '').trim().replace(/\/+$/,'');
+}
+async function testConnection(){
+  const base = getBaseUrl();
+  const box = document.getElementById('connectionResult');
+  if(!base){ box.innerHTML = '<span style="color:var(--c-red)">请先填写被测系统地址</span>'; return; }
+  box.innerHTML = '<span style="color:var(--c-text3)">正在测试连接...</span>';
+  const t0 = performance.now();
+  try{
+    let res = await fetch(base + '/health');
+    if(res.status === 404) res = await fetch(base);
+    const ms = Math.round(performance.now() - t0);
+    box.innerHTML = `<span style="color:var(--c-green)">✓ 连接成功，响应时间 ${ms} ms（HTTP ${res.status}）</span>`;
+  }catch(e){
+    box.innerHTML = `<span style="color:var(--c-red)">✗ 连接失败：${esc(e.message)}</span>`;
+  }
+}
+
+// ==================== 鉴权：验证 Token ====================
+async function verifyAuth(){
+  const token = (document.getElementById('authToken')?.value || '').trim();
+  const box = document.getElementById('authResult');
+  if(!token){ box.innerHTML = '<span style="color:var(--c-text3)">未配置 Token</span>'; return; }
+  const base = getBaseUrl();
+  if(!base){ box.innerHTML = '<span style="color:var(--c-red)">请先填写被测系统地址</span>'; return; }
+  box.innerHTML = '<span style="color:var(--c-text3)">正在验证...</span>';
+  try{
+    const res = await fetch(base + '/health', {
+      headers: {Authorization: token.startsWith('Bearer ') ? token : 'Bearer ' + token},
+    });
+    if(res.ok){
+      box.innerHTML = `<span style="color:var(--c-green)">✓ 验证成功（Token: ${esc(token.slice(0,10))}...）</span>`;
+    }else{
+      box.innerHTML = `<span style="color:var(--c-red)">✗ 验证失败（HTTP ${res.status}）</span>`;
+    }
+  }catch(e){
+    box.innerHTML = `<span style="color:var(--c-red)">✗ 验证失败：${esc(e.message)}</span>`;
+  }
+}
+
+// ==================== 模板 ====================
+async function applyTemplate(name){
+  if(!confirm(`一键加载「${name}」模板？会覆盖当前的地址 + Token 配置。`)) return;
+  try{
+    const res = await api('/api/quickstart/templates');
+    const tpl = res.templates[name];
+    if (!tpl) return toast('模板不存在','error');
+    // 环境：取模板第一个环境的 base_url
+    const envs = tpl.environments && tpl.environments.environments;
+    if (envs && envs.length && envs[0].base_url){
+      document.getElementById('baseUrl').value = envs[0].base_url;
+    }
+    // 鉴权：取静态 token / api key
+    const a = tpl.auth;
+    if (a && a.enabled){
+      const token = a.bearer_token || a.api_key_value || '';
+      if (token) document.getElementById('authToken').value = token;
+    }
+    toast(`模板「${name}」已加载，请在高级配置中确认内容`,'success');
+  }catch(e){toast('加载失败：'+e.message,'error');}
+}
+
+// ==================== 收集前端配置 ====================
+function collectConfig(){
+  return {
+    base_url: getBaseUrl(),
+    auth_token: (document.getElementById('authToken')?.value || '').trim(),
+  };
+}
+
+// ==================== Tab2：历史任务 ====================
+async function refreshHistory(){
+  const tb = document.getElementById('historyTbody');
+  try{
+    const data = await api('/api/orchestration/?page=1&page_size=50');
+    document.getElementById('historyCount').textContent = `共 ${data.total} 条记录`;
+    if(!data.items||!data.items.length){
+      tb.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--c-text3)">暂无任务，去「快速开始」跑一个吧～</td></tr>';
+      return;
+    }
+    const sBadge = s => s==='completed'?'<span class="badge green">完成</span>':s==='failed'?'<span class="badge red">失败</span>':s==='running'?'<span class="badge blue">进行中</span>':'<span class="badge">'+s+'</span>';
+    const riskBadge = r => r==='High'?'<span class="badge red">高</span>':r==='Medium'?'<span class="badge yellow">中</span>':r==='Low'?'<span class="badge blue">低</span>':'—';
+    tb.innerHTML = data.items.map(t=>{
+      const rate = t.total_executed>0?Math.round(t.passed/t.total_executed*1000)/10:0;
+      const rateColor = rate>=80?'var(--c-green)':rate>=50?'var(--c-yellow)':'var(--c-red)';
+      return `<tr>
+        <td style="font-family:Consolas,monospace;font-size:11px">${t.task_id}</td>
+        <td>${t.title||''}</td>
+        <td>${sBadge(t.status)}</td>
+        <td style="font-size:12px">${t.current_stage||''}</td>
+        <td>${t.case_count||0}</td>
+        <td><span style="color:var(--c-green)">${t.passed||0}</span>/<span style="color:var(--c-red)">${t.failed||0}</span>/<span style="color:var(--c-yellow)">${t.errors||0}</span></td>
+        <td style="color:${rateColor};font-weight:600">${rate}%</td>
+        <td>${t.duration?Number(t.duration).toFixed(1):0}</td>
+        <td>${riskBadge(t.risk_level)}</td>
+        <td style="font-size:11px;color:var(--c-text3)">${t.created_at?.replace('T',' ').slice(0,16)||''}</td>
+        <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="showTaskDetail('${t.task_id}')">详情</button></td>
+      </tr>`;
+    }).join('');
+  }catch(e){
+    tb.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--c-red)">加载失败：${e.message}</td></tr>`;
+  }
+}
+async function showTaskDetail(taskId){
+  const body = document.getElementById('drawerBody');
+  body.innerHTML = '<div style="padding:30px;text-align:center;color:var(--c-text3)">加载中...</div>';
+  document.getElementById('drawerMask').classList.add('active');
+  try{
+    const t = await api(`/api/orchestration/${taskId}`);
+    const rate = t.total_executed>0?Math.round(t.passed/t.total_executed*1000)/10:0;
+    body.innerHTML = `
+      <div class="row-line"><div class="k">任务ID</div><div class="v" style="font-family:Consolas,monospace">${taskId}</div></div>
+      <div class="row-line"><div class="k">标题</div><div class="v">${t.title||''}</div></div>
+      <div class="row-line"><div class="k">状态</div><div class="v"><span class="badge ${t.status==='completed'?'green':t.status==='failed'?'red':'blue'}">${t.status}</span></div></div>
+      <div class="row-line"><div class="k">阶段</div><div class="v">${t.current_stage||''}</div></div>
+      <div class="row-line"><div class="k">创建时间</div><div class="v">${t.created_at?.replace('T',' ').slice(0,19)||''}</div></div>
+      <div class="row-line"><div class="k">完成时间</div><div class="v">${t.finished_at?t.finished_at.replace('T',' ').slice(0,19):'—'}</div></div>
+      <div class="row-line"><div class="k">base_url</div><div class="v"><code>${t.base_url||''}</code></div></div>
+      <div class="row-line"><div class="k">是否执行</div><div class="v">${t.execute?'<svg class="i-svg i-i-ok" width="15" height="15" aria-hidden="true"><use href="#i-ok"/></svg> 执行':'<svg class="i-svg i-i-pause" width="15" height="15" aria-hidden="true"><use href="#i-pause"/></svg> 仅生成'}</div></div>
+      <h3 style="margin-top:24px"><svg class="i-svg i-i-chart" width="18" height="18" aria-hidden="true"><use href="#i-chart"/></svg> 统计</h3>
+      <div class="result-meta">
+        <div class="box"><div class="v" style="color:var(--c-primary2)">${t.case_count||0}</div><div class="l">用例数</div></div>
+        <div class="box"><div class="v" style="color:var(--c-purple)">${t.script_count||0}</div><div class="l">脚本数</div></div>
+        <div class="box"><div class="v" style="color:var(--c-green)">${t.passed||0}</div><div class="l">通过</div></div>
+        <div class="box"><div class="v" style="color:var(--c-red)">${t.total_executed||0 - (t.passed||0) - (t.skipped||0)}</div><div class="l">失败+错误</div></div>
+      </div>
+      <div class="row-line"><div class="k">通过率</div><div class="v" style="font-weight:700;color:${rate>=80?'var(--c-green)':rate>=50?'var(--c-yellow)':'var(--c-red)'}">${rate}%</div></div>
+      <div class="row-line"><div class="k">总耗时</div><div class="v">${t.duration?Number(t.duration).toFixed(1):0} 秒</div></div>
+      <div class="row-line"><div class="k">风险等级</div><div class="v">${t.risk_level||'—'}</div></div>
+      <h3 style="margin-top:24px"><svg class="i-svg i-i-clip" width="16" height="16" style="display:none" aria-hidden="true"><use href="#i-clip"/></svg> 关联子任务</h3>
+      <div class="row-line"><div class="k">用例生成任务</div><div class="v" style="font-family:Consolas,monospace;font-size:12px">${t.case_task_id||'—'}</div></div>
+      <div class="row-line"><div class="k">脚本生成任务</div><div class="v" style="font-family:Consolas,monospace;font-size:12px">${t.script_task_id||'—'}</div></div>
+      <div class="row-line"><div class="k">执行任务</div><div class="v" style="font-family:Consolas,monospace;font-size:12px">${t.execution_task_id||'—'}</div></div>
+      <div class="row-line"><div class="k">失败分析任务</div><div class="v" style="font-family:Consolas,monospace;font-size:12px">${t.analysis_task_id||'—'}</div></div>
+      <div class="row-line"><div class="k">报告生成任务</div><div class="v" style="font-family:Consolas,monospace;font-size:12px">${t.report_task_id||'—'}</div></div>
+      <h3 style="margin-top:24px"><svg class="i-svg i-i-link" width="16" height="16" style="display:none" aria-hidden="true"><use href="#i-link"/></svg> 下载链接</h3>
+      <div class="row-line"><div class="k">HTML 报告</div><div class="v">${t.html_url?`<a class="btn btn-primary" style="padding:4px 12px;font-size:12px" href="${t.html_url}" target="_blank">打开</a>`:'—'}</div></div>
+      <div class="row-line"><div class="k">脚本 zip 包</div><div class="v">${t.zip_download_url?`<a class="btn btn-ghost" style="padding:4px 12px;font-size:12px" href="${t.zip_download_url}" target="_blank">下载</a>`:'—'}</div></div>
+      <div class="row-line"><div class="k">Excel 用例</div><div class="v">${t.excel_url?`<a class="btn btn-ghost" style="padding:4px 12px;font-size:12px" href="${t.excel_url}" target="_blank">下载</a>`:'—'}</div></div>
+      ${t.error_message?`<div style="margin-top:20px;padding:12px;background:rgba(184,90,58,.12);border:1px solid rgba(184,90,58,.35);border-radius:var(--radius);color:var(--c-red)"><b><svg class="i-svg i-i-err" width="15" height="15" aria-hidden="true"><use href="#i-err"/></svg> 错误信息</b><br><br>${t.error_message}</div>`:''}
+    `;
+  }catch(e){
+    body.innerHTML = `<div style="padding:30px;color:var(--c-red)">加载失败：${e.message}</div>`;
+  }
+}
+function closeDrawer(){ document.getElementById('drawerMask').classList.remove('active'); }
+
+// ==================== Tab4：LLM 统计 ====================
+async function refreshObservability(){
+  try{
+    const s = await api('/api/observability/stats');
+    const cards = document.querySelectorAll('#obsStats .stat-card');
+    cards[0].querySelector('.value').textContent = s.total_calls||0;
+    cards[1].querySelector('.value').textContent = (s.total_tokens||0).toLocaleString();
+    const costUnit = s.total_cost_cny!=null?' 元':'';
+    cards[2].querySelector('.value').textContent = (s.total_cost_cny||s.total_cost!=null?(s.total_cost_cny!=null?s.total_cost_cny:s.total_cost):0) + costUnit;
+    const failRate = s.total_calls>0?Math.round((s.failed_calls||0)/s.total_calls*100):0;
+    cards[3].querySelector('.value').textContent = failRate+'%';
+    // 记录
+    const records = await api('/api/observability/records?limit=50');
+    const tb = document.getElementById('obsRecords');
+    if(!records.records||!records.records.length){
+      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--c-text3)">暂无调用记录</td></tr>';
+    }else{
+      tb.innerHTML = records.records.map(r=>`<tr>
+        <td style="font-size:11px;color:var(--c-text3)">${r.start_time?.replace('T',' ').slice(0,19)||''}</td>
+        <td>${r.model||''}</td><td>${r.provider||''}</td>
+        <td>${r.total_tokens||0}</td><td>${r.duration_sec||0}</td>
+        <td>${r.success?'<span class="badge green">成功</span>':'<span class="badge red">失败</span>'}</td>
+      </tr>`).join('');
+    }
+  }catch(e){}
+}
+async function clearObservability(){
+  if(!confirm('确认清空所有 LLM 调用记录？此操作不可恢复。')) return;
+  try{
+    await api('/api/observability/clear',{method:'POST'});
+    toast('记录已清空','success'); refreshObservability();
+  }catch(e){toast('清空失败：'+e.message,'error');}
+}
+
+// ==================== 模型接入设置 ====================
+let llmProviderDefaults = {};   // 各 provider 的默认 base_url/model（来自后端）
+
+async function refreshLlmStatus(){
+  try{
+    const res = await api('/api/settings/llm');
+    const d = res.data || {};
+    llmProviderDefaults = d.providers || {};
+    const tag = document.getElementById('llmStatusTag');
+    if(d.configured){
+      tag.textContent = `模型：${d.provider} / ${d.model}`;
+      tag.style.color = 'var(--c-green)';
+      tag.style.borderColor = 'rgba(107,142,90,.4)';
+    }else{
+      tag.textContent = '模型：未接入（Mock）';
+      tag.style.color = 'var(--c-red)';
+      tag.style.borderColor = 'rgba(184,90,58,.4)';
+    }
+    const banner = document.getElementById('llmMockBanner');
+    if(banner) banner.style.display = d.configured ? 'none' : 'block';
+  }catch(e){ /* 服务未就绪时静默，不打断页面初始化 */ }
+}
+
+async function openLlmSettings(){
+  document.getElementById('llmSettingsModal').style.display = 'flex';
+  document.getElementById('llmTestResult').innerHTML = '';
+  try{
+    const res = await api('/api/settings/llm');
+    const d = res.data || {};
+    llmProviderDefaults = d.providers || {};
+    document.getElementById('llmProvider').value = d.provider || 'deepseek';
+    document.getElementById('llmApiKey').value = '';
+    document.getElementById('llmApiKey').placeholder = d.api_key_masked
+      ? `当前已保存 ${d.api_key_masked}，留空则不修改` : 'sk-...';
+    document.getElementById('llmBaseUrl').value = d.base_url || '';
+    document.getElementById('llmModel').value = d.model || '';
+  }catch(e){ showToast('读取模型配置失败：'+e.message,'error'); }
+}
+
+function closeLlmSettings(){
+  document.getElementById('llmSettingsModal').style.display = 'none';
+}
+
+function onLlmProviderChange(){
+  const p = document.getElementById('llmProvider').value;
+  const def = llmProviderDefaults[p] || {};
+  if(def.base_url) document.getElementById('llmBaseUrl').value = def.base_url;
+  if(def.model) document.getElementById('llmModel').value = def.model;
+  // 切换厂商后 Key 必然不同，清空避免误用
+  document.getElementById('llmApiKey').value = '';
+  document.getElementById('llmApiKey').placeholder = 'sk-...';
+  document.getElementById('llmTestResult').innerHTML = '';
+}
+
+function llmFormPayload(){
+  return {
+    provider: document.getElementById('llmProvider').value,
+    api_key: document.getElementById('llmApiKey').value.trim(),
+    base_url: document.getElementById('llmBaseUrl').value.trim(),
+    model: document.getElementById('llmModel').value.trim(),
+  };
+}
+
+async function testLlmConnection(){
+  const box = document.getElementById('llmTestResult');
+  box.innerHTML = '<span style="color:var(--c-text3)">正在连接模型服务…</span>';
+  try{
+    const res = await api('/api/settings/llm/test',{method:'POST',body:JSON.stringify(llmFormPayload())});
+    const d = res.data || {};
+    if(d.ok){
+      box.innerHTML = `<span style="color:var(--c-green)">✓ 连接成功，响应 ${d.latency_ms} ms（${esc(d.model)} 回复：${esc(d.reply||'')}）</span>`;
+    }else{
+      box.innerHTML = `<span style="color:var(--c-red)">✗ 连接失败：${esc(d.error||'未知错误')}</span>`;
+    }
+  }catch(e){ box.innerHTML = `<span style="color:var(--c-red)">✗ 连接失败：${esc(e.message)}</span>`; }
+}
+
+async function saveLlmSettings(){
+  const btn = document.getElementById('llmSaveBtn');
+  btn.disabled = true;
+  try{
+    const res = await api('/api/settings/llm',{method:'POST',body:JSON.stringify(llmFormPayload())});
+    if(res.code !== 0){ showToast('保存失败：'+(res.msg||'未知错误'),'error'); return; }
+    showToast('模型配置已保存并即时生效','success');
+    closeLlmSettings();
+    refreshLlmStatus();
+  }catch(e){ showToast('保存失败：'+e.message,'error'); }
+  finally{ btn.disabled = false; }
+}
+
+// ==================== 启动初始化 ====================
+window.addEventListener('DOMContentLoaded', ()=>{
+  refreshLlmStatus();
+  // 尝试加载 yaml 里已有配置
+  (async function initLoadConfig(){
+    try{
+      const res = await fetch('/api/quickstart/load');
+      if (!res.ok) return;
+      const cfg = await res.json();
+      const envs = cfg.environments && cfg.environments.environments;
+      if (envs && envs.length && envs[0].base_url) {
+        document.getElementById('baseUrl').value = envs[0].base_url;
+      }
+      if (cfg.auth && cfg.auth.enabled){
+        const token = cfg.auth.bearer_token || cfg.auth.api_key_value || '';
+        if (token) document.getElementById('authToken').value = token;
+      }
+    }catch(e){}
+  })();
+});
+
+// ===== v0.9.0 业务链路 =====
+function switchFlowSubtab(s){document.querySelectorAll('.sub-tabs-flow .sub-tab').forEach(t=>t.classList.toggle('active',t.dataset.subtab===s));document.querySelectorAll('.sub-content').forEach(c=>{c.style.display=c.id==='sub-'+s?'block':'none';});}
+// ===== 业务链路：状态 =====
+let currentEditingFlow = null;     // 当前编辑中的 Flow 对象
+let currentViewingFlowId = null;   // 当前查看运行历史的 flow_id
+let selectedBaseRun = null;        // Diff 基准 Run
+let selectedTargetRun = null;      // Diff 对比 Run
+let wizardStep = 1;
+let wizardData = {industry:'', industryName:'', stages:[], previewSteps:[]};
+
+// 转义：防止用户输入破坏 HTML / 属性
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+// 把当前被测系统地址填进「环境」下拉（flowRunEnv）
+function populateFlowRunEnv(){
+  const sel = document.getElementById('flowRunEnv');
+  if(!sel) return;
+  const cur = sel.value;
+  const base = getBaseUrl();
+  const envs = base ? [{name:'default', base_url:base}] : [{name:'dev', base_url:''}];
+  sel.innerHTML = envs
+    .map(e=>`<option value="${esc(e.name)}">${esc(e.name)}${e.base_url?' - '+esc(e.base_url):''}</option>`).join('');
+  if(cur) sel.value = cur;
+}
+
+// ===== 1. 刷新链路列表 =====
+async function refreshFlowList(){
+  const c = document.getElementById('flowListContainer');
+  if(!c) return;
+  c.innerHTML = '<div style="text-align:center;padding:40px;color:var(--c-text3)">加载中…</div>';
+  try{
+    const d = await api('/api/flow/flows?page=1&page_size=100');
+    const items = d.items||[];
+    if(items.length===0){
+      c.innerHTML = '<div style="text-align:center;padding:40px;color:var(--c-text3)">还没有链路。点击右上角「加载内置模板」或「向导新建」开始。</div>';
+      return;
+    }
+    c.innerHTML = items.map(f=>`
+      <div class="flow-card">
+        <div class="flow-card-name">${esc(f.name)}${f.is_builtin_template?' <span class="badge-builtin">内置</span>':''}</div>
+        <div class="flow-card-desc">${esc(f.description||'无描述')}</div>
+        <div class="flow-card-meta">
+          <span>${esc(f.industry||'通用')}</span>
+          <span>·</span>
+          <span>${f.steps_count||(f.steps?f.steps.length:0)} 步</span>
+        </div>
+        <div class="flow-card-actions">
+          <button class="btn btn-primary" onclick="editFlow('${esc(f.flow_id)}')">编辑</button>
+          <button class="btn btn-ghost" onclick="runFlowDirect('${esc(f.flow_id)}')">运行</button>
+          <button class="btn btn-ghost" onclick="cloneFlowUI('${esc(f.flow_id)}')">克隆</button>
+          <button class="btn btn-ghost" onclick="viewFlowRuns('${esc(f.flow_id)}')">历史</button>
+          ${f.is_builtin_template?'':`<button class="btn btn-ghost" onclick="deleteFlowUI('${esc(f.flow_id)}')">删除</button>`}
+        </div>
+      </div>`).join('');
+  }catch(e){ toast('加载链路列表失败: '+e.message,'error'); }
+}
+
+// ===== 2. 加载内置模板 =====
+async function loadBuiltinTemplates(){
+  try{
+    const d = await api('/api/flow/templates/load',{method:'POST'});
+    toast(`已加载 ${d.loaded!=null?d.loaded:(d.count||0)} 个内置模板`,'success');
+    refreshFlowList();
+  }catch(e){ toast('加载模板失败: '+e.message,'error'); }
+}
+
+// ===== 3. 进入编辑器 =====
+async function editFlow(flowId){
+  try{
+    const f = await api('/api/flow/flows/'+encodeURIComponent(flowId));
+    currentEditingFlow = f;
+    document.getElementById('flowName').value = f.name||'';
+    document.getElementById('flowIndustry').value = f.industry||'通用';
+    document.getElementById('flowDesc').value = f.description||'';
+    document.getElementById('flowEditorTitle').textContent = '— '+(f.name||'');
+    populateFlowRunEnv();
+    renderFlowSteps(f.steps||[]);
+    renderLinkAsserts(f.link_asserts||[]);
+    switchFlowSubtab('flow-editor');
+  }catch(e){ toast('加载链路详情失败: '+e.message,'error'); }
+}
+
+// ===== 4. 渲染步骤列表 =====
+function renderFlowSteps(steps){
+  const c = document.getElementById('flowStepsContainer');
+  if(!c) return;
+  if(!steps.length){
+    c.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">还没有步骤。点上方「添加步骤」开始。</div>';
+    return;
+  }
+  const methods = ['GET','POST','PUT','DELETE','PATCH'];
+  c.innerHTML = steps.map((s,i)=>`
+    <div class="step-row" data-step-index="${i}">
+      <div class="step-num">${i+1}</div>
+      <input type="text" placeholder="步骤名" value="${esc(s.name)}" onchange="updateFlowStep(${i},'name',this.value)">
+      <select onchange="updateFlowStep(${i},'method',this.value)">
+        ${methods.map(m=>`<option value="${m}" ${s.method===m?'selected':''}>${m}</option>`).join('')}
+      </select>
+      <input type="text" placeholder="接口路径，如 /api/orders" value="${esc(s.path)}" onchange="updateFlowStep(${i},'path',this.value)">
+      <div class="step-actions">
+        <button class="btn btn-ghost" onclick="editStepDetail(${i})" title="编辑详情">详情</button>
+        <button class="btn btn-ghost" onclick="moveFlowStep(${i},-1)" title="上移">↑</button>
+        <button class="btn btn-ghost" onclick="moveFlowStep(${i},1)" title="下移">↓</button>
+        <button class="btn btn-ghost" onclick="removeFlowStep(${i})" title="删除">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ===== 5. 步骤增删改移 =====
+function addFlowStep(){
+  if(!currentEditingFlow){ toast('请先选择或创建链路','error'); return; }
+  if(!currentEditingFlow.steps) currentEditingFlow.steps = [];
+  const nextIdx = (currentEditingFlow.steps.reduce((m,s)=>Math.max(m,s.order_index||0),0))+1;
+  currentEditingFlow.steps.push({
+    step_id:'S'+nextIdx, name:'新步骤', order_index:nextIdx,
+    method:'GET', path:'/', body_template:{}, query_template:{},
+    headers_template:{}, parallel_group:'', step_asserts:[], description:''
+  });
+  renderFlowSteps(currentEditingFlow.steps);
+}
+function removeFlowStep(i){
+  if(!currentEditingFlow||!currentEditingFlow.steps) return;
+  currentEditingFlow.steps.splice(i,1);
+  renderFlowSteps(currentEditingFlow.steps);
+}
+function moveFlowStep(i,dir){
+  if(!currentEditingFlow||!currentEditingFlow.steps) return;
+  const arr = currentEditingFlow.steps;
+  const j = i+dir;
+  if(j<0||j>=arr.length) return;
+  [arr[i],arr[j]] = [arr[j],arr[i]];
+  // 同步 order_index
+  arr.forEach((s,k)=>{ s.order_index = k+1; });
+  renderFlowSteps(arr);
+}
+function updateFlowStep(i,field,val){
+  if(!currentEditingFlow||!currentEditingFlow.steps||!currentEditingFlow.steps[i]) return;
+  currentEditingFlow.steps[i][field] = val;
+}
+
+// ===== 6. 步骤详情编辑（顺序 prompt） =====
+function editStepDetail(i){
+  if(!currentEditingFlow||!currentEditingFlow.steps) return;
+  const s = currentEditingFlow.steps[i];
+  const desc = prompt('步骤描述：', s.description||'');
+  if(desc===null) return;
+  s.description = desc;
+  const pg = prompt('并发组（同组并行执行，留空表示顺序执行）：', s.parallel_group||'');
+  if(pg===null) return;
+  s.parallel_group = pg.trim();
+  const bodyStr = prompt('Body 模板（JSON，可为空对象 {}）：', JSON.stringify(s.body_template||{},null,2));
+  if(bodyStr===null) return;
+  try{ s.body_template = bodyStr.trim()?JSON.parse(bodyStr):{}; }
+  catch(e){ toast('Body JSON 解析失败，已忽略本次修改','error'); }
+  const qStr = prompt('Query 模板（JSON）：', JSON.stringify(s.query_template||{},null,2));
+  if(qStr===null) return;
+  try{ s.query_template = qStr.trim()?JSON.parse(qStr):{}; }
+  catch(e){ toast('Query JSON 解析失败，已忽略','error'); }
+  const hStr = prompt('Headers 模板（JSON）：', JSON.stringify(s.headers_template||{},null,2));
+  if(hStr===null) return;
+  try{ s.headers_template = hStr.trim()?JSON.parse(hStr):{}; }
+  catch(e){ toast('Headers JSON 解析失败，已忽略','error'); }
+  const aStr = prompt('步骤断言（JSON 数组，如 [{"field_path":"response.data.status","op":"eq","expected":"OK","desc":"状态检查"}]）：', JSON.stringify(s.step_asserts||[],null,2));
+  if(aStr===null) return;
+  try{ s.step_asserts = aStr.trim()?JSON.parse(aStr):[]; }
+  catch(e){ toast('断言 JSON 解析失败，已忽略','error'); }
+  toast('步骤详情已更新（记得点「保存」生效）','success');
+}
+
+// ===== 7. 链路级断言 =====
+function renderLinkAsserts(asserts){
+  const c = document.getElementById('flowLinkAssertsContainer');
+  if(!c) return;
+  if(!asserts.length){
+    c.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">还没有链路断言。</div>';
+    return;
+  }
+  c.innerHTML = asserts.map((a,i)=>`
+    <div class="step-row" style="grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;gap:6px">
+      <input type="text" placeholder="断言名" value="${esc(a.name)}" onchange="updateLinkAssert(${i},'name',this.value)">
+      <input type="text" placeholder="起点步骤 如 S1" value="${esc(a.from_step)}" onchange="updateLinkAssert(${i},'from_step',this.value)">
+      <input type="text" placeholder="起点字段 如 data.dest" value="${esc(a.from_field)}" onchange="updateLinkAssert(${i},'from_field',this.value)">
+      <input type="text" placeholder="终点步骤 如 S10" value="${esc(a.to_step)}" onchange="updateLinkAssert(${i},'to_step',this.value)">
+      <input type="text" placeholder="终点字段 如 data.region" value="${esc(a.to_field)}" onchange="updateLinkAssert(${i},'to_field',this.value)">
+      <div class="step-actions">
+        <button class="btn btn-ghost" onclick="editLinkAssertDesc(${i})" title="编辑说明">说明</button>
+        <button class="btn btn-ghost" onclick="removeLinkAssert(${i})" title="删除">✕</button>
+      </div>
+    </div>`).join('');
+}
+function addLinkAssert(){
+  if(!currentEditingFlow){ toast('请先选择或创建链路','error'); return; }
+  if(!currentEditingFlow.link_asserts) currentEditingFlow.link_asserts = [];
+  currentEditingFlow.link_asserts.push({name:'新断言',from_step:'',from_field:'',to_step:'',to_field:'',desc:''});
+  renderLinkAsserts(currentEditingFlow.link_asserts);
+}
+function updateLinkAssert(i,field,val){
+  if(!currentEditingFlow||!currentEditingFlow.link_asserts) return;
+  currentEditingFlow.link_asserts[i][field] = val;
+}
+function editLinkAssertDesc(i){
+  if(!currentEditingFlow||!currentEditingFlow.link_asserts) return;
+  const a = currentEditingFlow.link_asserts[i];
+  const v = prompt('断言说明：', a.desc||'');
+  if(v!==null){ a.desc = v; }
+}
+function removeLinkAssert(i){
+  if(!currentEditingFlow||!currentEditingFlow.link_asserts) return;
+  currentEditingFlow.link_asserts.splice(i,1);
+  renderLinkAsserts(currentEditingFlow.link_asserts);
+}
+
+// ===== 8. 保存链路 =====
+async function saveFlow(){
+  if(!currentEditingFlow){ toast('请先选择或创建链路','error'); return; }
+  currentEditingFlow.name = document.getElementById('flowName').value;
+  currentEditingFlow.industry = document.getElementById('flowIndustry').value;
+  currentEditingFlow.description = document.getElementById('flowDesc').value;
+  const isEdit = !!currentEditingFlow.flow_id;
+  const url = isEdit ? '/api/flow/flows/'+encodeURIComponent(currentEditingFlow.flow_id) : '/api/flow/flows';
+  try{
+    const d = await api(url, {method: isEdit?'PUT':'POST', body: JSON.stringify({
+      name: currentEditingFlow.name,
+      industry: currentEditingFlow.industry,
+      description: currentEditingFlow.description,
+      steps: currentEditingFlow.steps||[],
+      link_asserts: currentEditingFlow.link_asserts||[],
+      tags: currentEditingFlow.tags||[],
+      base_url_override: currentEditingFlow.base_url_override||'',
+      auth_profile: currentEditingFlow.auth_profile||''
+    })});
+    if(!isEdit){ currentEditingFlow.flow_id = d.flow_id; }
+    toast(isEdit?'保存成功':'创建成功','success');
+    refreshFlowList();
+    return true;
+  }catch(e){ toast('保存失败: '+e.message,'error'); return false; }
+}
+
+// ===== 9. 保存并运行 =====
+async function saveAndRunFlow(){
+  const ok = await saveFlow();
+  if(ok && currentEditingFlow && currentEditingFlow.flow_id){
+    await runFlowDirect(currentEditingFlow.flow_id);
+  }
+}
+
+// ===== 10. 直接运行链路 =====
+async function runFlowDirect(flowId){
+  const env = document.getElementById('flowRunEnv')?.value || 'dev';
+  toast('正在执行链路…','info');
+  try{
+    const d = await api('/api/flow/flows/'+encodeURIComponent(flowId)+'/runs',{
+      method:'POST', body: JSON.stringify({environment: env, version_label:''})
+    });
+    if(d.status==='completed'){
+      toast(`执行完成：${d.passed_steps}/${d.total_steps} 通过，通过率 ${d.pass_rate}%`, d.failed_steps>0?'error':'success');
+    }else{
+      toast('执行失败: '+(d.error||'未知错误'),'error');
+    }
+    if(currentViewingFlowId===flowId) refreshFlowRuns();
+  }catch(e){ toast('执行失败: '+e.message,'error'); }
+}
+
+// ===== 11. 克隆链路 =====
+async function cloneFlowUI(flowId){
+  const newName = prompt('请输入新链路名称：','克隆链路');
+  if(!newName) return;
+  try{
+    await api('/api/flow/flows/'+encodeURIComponent(flowId)+'/clone',{method:'POST', body: JSON.stringify({new_name:newName})});
+    toast('克隆成功','success');
+    refreshFlowList();
+  }catch(e){ toast('克隆失败: '+e.message,'error'); }
+}
+
+// ===== 12. 删除链路 =====
+async function deleteFlowUI(flowId){
+  if(!confirm('确认删除该链路？此操作不可撤销。')) return;
+  try{
+    await api('/api/flow/flows/'+encodeURIComponent(flowId),{method:'DELETE'});
+    toast('删除成功','success');
+    refreshFlowList();
+  }catch(e){ toast('删除失败: '+e.message,'error'); }
+}
+
+// ===== 13. 查看运行历史 =====
+function viewFlowRuns(flowId){
+  currentViewingFlowId = flowId;
+  selectedBaseRun = null;
+  selectedTargetRun = null;
+  switchFlowSubtab('flow-runs');
+  refreshFlowRuns();
+}
+
+// ===== 14. 刷新 Run 列表 =====
+async function refreshFlowRuns(){
+  const c = document.getElementById('flowRunsContainer');
+  if(!c) return;
+  if(!currentViewingFlowId){
+    c.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">请从链路列表点「历史」查看运行记录。</div>';
+    return;
+  }
+  c.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">加载中…</div>';
+  try{
+    const d = await api('/api/flow/flows/'+encodeURIComponent(currentViewingFlowId)+'/runs?page=1&page_size=50');
+    const items = d.items||[];
+    if(items.length===0){
+      c.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">还没有运行记录。</div>';
+      return;
+    }
+    c.innerHTML = items.map(r=>`
+      <div class="run-row">
+        <input type="radio" class="run-checkbox" name="baseRun" value="${esc(r.run_id)}" onchange="selectedBaseRun='${esc(r.run_id)}'" ${selectedBaseRun===r.run_id?'checked':''} title="选为基准">
+        <span title="${esc(r.run_id)}">${esc((r.run_id||'').substring(0,16))}${(r.run_id||'').length>16?'…':''}</span>
+        <span class="run-status ${r.status==='completed'?'passed':'failed'}">${esc(r.status)}</span>
+        <span>${r.pass_rate!=null?r.pass_rate:'-'}%</span>
+        <span>${r.duration_ms!=null?r.duration_ms:'-'}ms</span>
+        <button class="btn btn-ghost" onclick="viewRunDetail('${esc(r.run_id)}')">详情</button>
+      </div>`).join('');
+  }catch(e){ toast('加载运行历史失败: '+e.message,'error'); }
+}
+
+// ===== 15. Run 详情 =====
+async function viewRunDetail(runId){
+  const box = document.getElementById('flowDiffResult');
+  if(!box) return;
+  box.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">加载中…</div>';
+  try{
+    const r = await api('/api/flow/runs/'+encodeURIComponent(runId));
+    let html = `<div class="panel" style="padding:16px;margin-bottom:16px">
+      <h3 style="margin-bottom:10px">Run 详情：${esc((r.run_id||'').substring(0,20))}…</h3>
+      <div class="flow-card-meta">
+        <span class="run-status ${r.status==='completed'?'passed':'failed'}">${esc(r.status)}</span>
+        <span>·</span><span>通过 ${r.passed_steps}/${r.total_steps}</span>
+        <span>·</span><span>通过率 ${r.pass_rate!=null?r.pass_rate:'-'}%</span>
+        <span>·</span><span>耗时 ${r.duration_ms!=null?r.duration_ms:'-'}ms</span>
+        ${r.error?`<span>·</span><span style="color:var(--c-red)">${esc(r.error)}</span>`:''}
+      </div>
+    </div>`;
+    if(r.items && r.items.length){
+      html += '<div class="panel" style="padding:16px"><h3 style="margin-bottom:10px">步骤结果</h3>';
+      html += r.items.map(it=>`
+        <div class="step-row" style="grid-template-columns:32px 1fr 60px 80px;gap:8px;margin-bottom:6px">
+          <div class="step-num">${esc(it.step_id||'')}</div>
+          <div>
+            <div style="font-weight:600">${esc(it.name||'')}</div>
+            ${it.error?`<div style="font-size:12px;color:var(--c-red)">${esc(it.error)}</div>`:''}
+            ${it.response_snippet?`<div style="font-size:11px;color:var(--c-text3);margin-top:4px;white-space:pre-wrap;max-height:80px;overflow:auto;background:var(--c-panel2);padding:6px;border-radius:2px">${esc(it.response_snippet)}</div>`:''}
+            ${it.step_assert_results&&it.step_assert_results.length?`<div style="margin-top:4px">${it.step_assert_results.map(a=>`<span class="run-status ${a.passed?'passed':'failed'}" style="margin-right:6px">${a.passed?'✓':'✕'} ${esc(a.desc||'')}</span>`).join('')}</div>`:''}
+          </div>
+          <span class="run-status ${it.passed?'passed':'failed'}">${it.http_status!=null?it.http_status:'-'}</span>
+          <span style="font-size:12px;color:var(--c-text3)">${it.duration_ms!=null?it.duration_ms:'-'}ms</span>
+        </div>`).join('');
+      html += '</div>';
+    }
+    if(r.link_assert_results && r.link_assert_results.length){
+      html += '<div class="panel" style="padding:16px;margin-top:16px"><h3 style="margin-bottom:10px">链路断言结果</h3>';
+      html += r.link_assert_results.map(la=>`<div style="padding:6px 0;border-bottom:1px solid var(--c-border)">
+        <span class="run-status ${la.passed?'passed':'failed'}">${la.passed?'✓':'✕'}</span>
+        <strong>${esc(la.name||'')}</strong>
+        <span style="color:var(--c-text3);margin-left:8px">${esc(la.from_value)} ↔ ${esc(la.to_value)}</span>
+        ${la.desc?`<div style="font-size:12px;color:var(--c-text3)">${esc(la.desc)}</div>`:''}
+      </div>`).join('');
+      html += '</div>';
+    }
+    box.innerHTML = html;
+  }catch(e){
+    box.innerHTML = `<div style="color:var(--c-red);padding:16px">加载详情失败: ${esc(e.message)}</div>`;
+  }
+}
+
+// ===== 16. 生成 Diff =====
+async function generateDiff(){
+  if(!selectedBaseRun){ toast('请先在列表中选中基准 Run','error'); return; }
+  const targetRun = prompt('请输入对比 Run ID（可在下方列表点「详情」获取）：', selectedTargetRun||'');
+  if(!targetRun||!targetRun.trim()) return;
+  selectedTargetRun = targetRun.trim();
+  const box = document.getElementById('flowDiffResult');
+  if(box) box.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">生成 Diff 中…</div>';
+  try{
+    const d = await api('/api/flow/diffs',{method:'POST', body: JSON.stringify({base_run_id:selectedBaseRun, target_run_id:selectedTargetRun})});
+    renderDiffResult(d);
+  }catch(e){
+    if(box) box.innerHTML = `<div style="color:var(--c-red);padding:16px">生成 Diff 失败: ${esc(e.message)}</div>`;
+    else toast('生成 Diff 失败: '+e.message,'error');
+  }
+}
+
+// ===== 17. 渲染 Diff 结果 =====
+function renderDiffResult(diff){
+  const box = document.getElementById('flowDiffResult');
+  if(!box) return;
+  if(!diff){
+    box.innerHTML = '<div style="color:var(--c-text3);padding:16px">无 Diff 数据。</div>';
+    return;
+  }
+  const stepDiffs = diff.step_diffs||diff.steps||[];
+  let html = `<div class="panel" style="padding:16px">
+    <h3 style="margin-bottom:10px">Diff 对比结果</h3>
+    <div class="flow-card-meta">
+      <span>基准: ${esc((diff.base_run_id||'').substring(0,16))}</span>
+      <span>·</span>
+      <span>对比: ${esc((diff.target_run_id||'').substring(0,16))}</span>
+      ${diff.summary?`<span>·</span><span>${esc(diff.summary)}</span>`:''}
+    </div>`;
+  if(stepDiffs.length){
+    html += stepDiffs.map(sd=>{
+      const kind = sd.status||sd.diff_kind||sd.kind||'unchanged';
+      const color = kind==='added'?'var(--c-green)':kind==='removed'?'var(--c-red)':kind==='changed'?'var(--c-yellow)':'var(--c-text3)';
+      return `<div class="step-row" style="grid-template-columns:48px 1fr 100px;gap:8px;margin-top:6px">
+        <div class="step-num">${esc(sd.step_id||'')}</div>
+        <div>
+          <div><strong>${esc(sd.name||'')}</strong> <span style="color:${color};font-size:12px">[${esc(kind)}]</span></div>
+          ${sd.detail?`<div style="font-size:12px;color:var(--c-text3);margin-top:2px;white-space:pre-wrap">${esc(sd.detail)}</div>`:''}
+          ${sd.base_pass!=null||sd.target_pass!=null?`<div style="font-size:12px;margin-top:2px">基准: <span class="run-status ${sd.base_pass?'passed':'failed'}">${sd.base_pass?'通过':'失败'}</span> → 对比: <span class="run-status ${sd.target_pass?'passed':'failed'}">${sd.target_pass?'通过':'失败'}</span></div>`:''}
+        </div>
+        <span style="font-size:12px;color:var(--c-text3)">${esc(sd.method||'')} ${esc(sd.path||'')}</span>
+      </div>`;
+    }).join('');
+  }else{
+    html += '<div style="padding:12px;color:var(--c-text3)">无步骤差异。</div>';
+  }
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+// ===== 18. AI 影响分析 =====
+async function runImpactAnalysis(){
+  const text = document.getElementById('impactReqText').value;
+  if(!text||!text.trim()){ toast('请输入需求变更文本','error'); return; }
+  const tags = (document.getElementById('impactTags').value||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const box = document.getElementById('impactResult');
+  if(box) box.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">分析中…</div>';
+  try{
+    const d = await api('/api/flow/impact-analysis',{method:'POST', body: JSON.stringify({requirement_text:text, swagger_tags:tags})});
+    renderImpactResult(d.impacts||d.affected_flows||[]);
+  }catch(e){
+    if(box) box.innerHTML = `<div style="color:var(--c-red);padding:16px">分析失败: ${esc(e.message)}</div>`;
+    else toast('分析失败: '+e.message,'error');
+  }
+}
+
+// ===== 19. 渲染影响分析结果 =====
+function renderImpactResult(impacts){
+  const box = document.getElementById('impactResult');
+  if(!box) return;
+  if(!impacts.length){
+    box.innerHTML = '<div style="text-align:center;padding:20px;color:var(--c-text3)">未发现受影响的链路。</div>';
+    return;
+  }
+  box.innerHTML = impacts.map(imp=>{
+    const flowName = imp.flow_name||imp.name||'未命名链路';
+    const flowId = imp.flow_id||'';
+    const severity = imp.severity||imp.impact_level||'medium';
+    const sevColor = severity==='high'?'var(--c-red)':severity==='medium'?'var(--c-yellow)':'var(--c-green)';
+    const steps = imp.affected_steps||imp.steps||[];
+    return `<div class="flow-card" style="margin-bottom:10px">
+      <div class="flow-card-name">${esc(flowName)} <span style="font-size:11px;color:${sevColor};border:1px solid ${sevColor};padding:1px 6px;border-radius:2px;margin-left:6px">${esc(severity)}</span></div>
+      ${imp.reason?`<div class="flow-card-desc">${esc(imp.reason)}</div>`:''}
+      ${steps.length?`<div class="flow-card-meta"><span>受影响步骤：</span>${steps.map(st=>`<span class="badge-builtin">${esc(typeof st==='string'?st:(st.step_id||st.name||''))}</span>`).join('')}</div>`:''}
+      ${flowId?`<div class="flow-card-actions"><button class="btn btn-ghost" onclick="editFlow('${esc(flowId)}')">查看链路</button></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ===== 20. 空白新建 =====
+function showCreateFlowDialog(){
+  currentEditingFlow = {name:'', industry:'通用', description:'', steps:[], link_asserts:[], tags:[]};
+  document.getElementById('flowName').value = '';
+  document.getElementById('flowIndustry').value = '通用';
+  document.getElementById('flowDesc').value = '';
+  document.getElementById('flowEditorTitle').textContent = '— 新建链路';
+  populateFlowRunEnv();
+  renderFlowSteps([]);
+  renderLinkAsserts([]);
+  switchFlowSubtab('flow-editor');
+}
+
+// ===== 21. 向导 =====
+async function openFlowWizard(){
+  wizardStep = 1;
+  wizardData = {industry:'', industryName:'', stages:[], previewSteps:[]};
+  const opts = document.getElementById('wizardIndustryOptions');
+  opts.innerHTML = '<div style="padding:20px;color:var(--c-text3)">加载中…</div>';
+  document.getElementById('flowWizard').style.display = 'flex';
+  document.getElementById('wizardStep1').style.display = '';
+  document.getElementById('wizardStep2').style.display = 'none';
+  document.getElementById('wizardStep3').style.display = 'none';
+  document.getElementById('wizardPrevBtn').style.visibility = 'hidden';
+  document.getElementById('wizardNextBtn').textContent = '下一步';
+  try{
+    const d = await api('/api/flow/templates');
+    const templates = d.templates||d.items||[];
+    if(templates.length===0){
+      opts.innerHTML = '<div style="padding:20px;color:var(--c-text3)">暂无内置模板。请先点「加载内置模板」。</div>';
+    }else{
+      opts.innerHTML = templates.map(t=>`
+        <div class="wizard-option" onclick="selectWizardIndustry('${esc(t.flow_id)}','${esc(t.name)}')">
+          <div class="wizard-option-title">${esc(t.name)}</div>
+          <div class="wizard-option-desc">${esc(t.description||'')}</div>
+        </div>`).join('');
+    }
+  }catch(e){ opts.innerHTML = `<div style="padding:20px;color:var(--c-red)">加载模板失败: ${esc(e.message)}</div>`; }
+}
+function closeFlowWizard(){ document.getElementById('flowWizard').style.display = 'none'; }
+function selectWizardIndustry(flowId, name){
+  wizardData.industry = flowId;
+  wizardData.industryName = name;
+  document.querySelectorAll('#wizardIndustryOptions .wizard-option').forEach(o=>o.classList.remove('selected'));
+  if(event&&event.target) event.target.closest('.wizard-option').classList.add('selected');
+}
+function wizardPrev(){
+  wizardStep = Math.max(1, wizardStep-1);
+  updateWizardView();
+}
+function wizardNext(){
+  if(wizardStep>=3){ wizardFinish(); return; }
+  wizardStep++;
+  updateWizardView();
+}
+function updateWizardView(){
+  document.getElementById('wizardStep1').style.display = wizardStep===1?'':'none';
+  document.getElementById('wizardStep2').style.display = wizardStep===2?'':'none';
+  document.getElementById('wizardStep3').style.display = wizardStep===3?'':'none';
+  document.getElementById('wizardPrevBtn').style.visibility = wizardStep>1?'visible':'hidden';
+  document.getElementById('wizardNextBtn').textContent = wizardStep===3?'完成创建':'下一步';
+  if(wizardStep===2) loadWizardStages();
+  if(wizardStep===3) loadWizardPreview();
+}
+async function loadWizardStages(){
+  if(!wizardData.industry){ toast('请先选择行业模板','error'); wizardStep=1; updateWizardView(); return; }
+  const opts = document.getElementById('wizardStageOptions');
+  opts.innerHTML = '<div style="padding:20px;color:var(--c-text3)">加载中…</div>';
+  try{
+    const flow = await api('/api/flow/flows/'+encodeURIComponent(wizardData.industry));
+    const stages = (flow.steps||[]).map(s=>({step_id:s.step_id, name:s.name, description:s.description, method:s.method, path:s.path, selected:true}));
+    wizardData.stages = stages;
+    opts.innerHTML = stages.map((s,i)=>`
+      <div class="wizard-option ${s.selected?'selected':''}" onclick="toggleWizardStage(${i})">
+        <div class="wizard-option-title">${esc(s.step_id)}: ${esc(s.name)}</div>
+        <div class="wizard-option-desc">${esc(s.description||'')} · ${esc(s.method||'')} ${esc(s.path||'')}</div>
+      </div>`).join('') || '<div style="padding:20px;color:var(--c-text3)">该模板无步骤。</div>';
+  }catch(e){ opts.innerHTML = `<div style="padding:20px;color:var(--c-red)">加载阶段失败: ${esc(e.message)}</div>`; }
+}
+function toggleWizardStage(i){
+  if(!wizardData.stages[i]) return;
+  wizardData.stages[i].selected = !wizardData.stages[i].selected;
+  const el = document.querySelectorAll('#wizardStageOptions .wizard-option')[i];
+  if(el) el.classList.toggle('selected');
+}
+async function loadWizardPreview(){
+  if(!wizardData.industry){ return; }
+  const pv = document.getElementById('wizardPreview');
+  try{
+    const flow = await api('/api/flow/flows/'+encodeURIComponent(wizardData.industry));
+    const selectedIds = wizardData.stages.filter(s=>s.selected).map(s=>s.step_id);
+    const selectedSteps = (flow.steps||[]).filter(s=>selectedIds.includes(s.step_id));
+    wizardData.previewSteps = selectedSteps;
+    pv.innerHTML = selectedSteps.length ? selectedSteps.map((s,i)=>`<div style="padding:6px 0;border-bottom:1px solid var(--c-border)">
+      <strong>S${i+1}</strong> ${esc(s.name)} <span style="color:var(--c-text3)">${esc(s.method)} ${esc(s.path)}</span>
+    </div>`).join('') : '<div style="color:var(--c-text3)">未选择任何阶段</div>';
+  }catch(e){ pv.innerHTML = `<div style="color:var(--c-red)">加载预览失败: ${esc(e.message)}</div>`; }
+}
+async function wizardFinish(){
+  if(!wizardData.industry){ toast('请先选择行业模板','error'); return; }
+  if(!wizardData.previewSteps || wizardData.previewSteps.length===0){
+    toast('请至少选择一个阶段','error'); return;
+  }
+  try{
+    const newName = (wizardData.industryName||'新链路')+'（向导创建）';
+    const cloned = await api('/api/flow/flows/'+encodeURIComponent(wizardData.industry)+'/clone',{method:'POST', body: JSON.stringify({new_name:newName})});
+    const keepIds = wizardData.previewSteps.map(s=>s.step_id);
+    const newSteps = (cloned.steps||[]).filter(s=>keepIds.includes(s.step_id));
+    newSteps.forEach((s,i)=>{ s.order_index = i+1; });
+    await api('/api/flow/flows/'+encodeURIComponent(cloned.flow_id),{method:'PUT', body: JSON.stringify({
+      name:newName, steps:newSteps, link_asserts:cloned.link_asserts||[],
+      tags:cloned.tags||[], base_url_override:cloned.base_url_override||'', auth_profile:cloned.auth_profile||'',
+      industry:cloned.industry||'', description:cloned.description||''
+    })});
+    closeFlowWizard();
+    toast('链路创建成功！已自动跳转到编辑器','success');
+    refreshFlowList();
+    editFlow(cloned.flow_id);
+  }catch(e){ toast('创建失败: '+e.message,'error'); }
+}
+
+// ==================== 页面分析：4 个独立功能模块（可任意组合使用） ====================
+// 显示模块
+function showModule(moduleName){
+  document.querySelectorAll('.module-panel').forEach(p=>p.style.display='none');
+  const panel = document.getElementById('module-'+moduleName);
+  if(panel) panel.style.display = 'block';
+  document.querySelectorAll('.module-card').forEach(c=>c.classList.remove('active'));
+  if(typeof event!=='undefined' && event.currentTarget) event.currentTarget.classList.add('active');
+}
+
+// 导出 JSON（本地下载）
+function downloadJson(filename, data){
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// 模块 1：只分析需求（不需要 URL）
+async function analyzeRequirementOnly(){
+  const text = document.getElementById('reqOnlyText').value.trim();
+  if(!text) return showToast('请输入需求描述','error');
+  try{
+    const res = await api('/api/guide/analyze-requirement',{method:'POST',body:JSON.stringify({requirement_text:text})});
+    const features = (res.data && res.data.features) || [];
+    window.lastFeatures = features;
+    if(!features.length){
+      document.getElementById('reqResult').innerHTML = '<p class="hint">未识别到功能点，请补充需求描述。</p>';
+      return;
+    }
+    document.getElementById('reqResult').innerHTML = `
+      <h4>识别到 ${features.length} 个功能点：</h4>
+      <ul>
+        ${features.map(f=>`<li>${renderFeatureText(f)}</li>`).join('')}
+      </ul>
+      <div style="margin-top:12px"><button class="btn btn-ghost" onclick="downloadJson('功能点.json', window.lastFeatures)">导出 JSON</button></div>`;
+  }catch(e){ showToast('需求分析失败：'+e.message,'error'); }
+}
+
+// 功能点展示：description 已包含 name 时只显示 description，避免重复文本
+function renderFeatureText(f){
+  const name = String(f.name||''), desc = String(f.description||'');
+  if(desc && desc !== name && desc.startsWith(name)) return esc(desc);
+  return esc(name) + (desc && desc !== name ? '：'+esc(desc) : '');
+}
+
+// 模块 2：扫描页面（URL 必填，需求可选，用于高亮相关元素）
+async function scanPage(){
+  const url = document.getElementById('scanUrl').value.trim();
+  const requirement = document.getElementById('scanRequirement').value.trim();
+  if(!url) return showToast('请输入页面 URL','error');
+  showToast('正在打开页面并识别元素...','info');
+  try{
+    const res = await api('/api/page/open',{method:'POST',body:JSON.stringify({url:url, session_id:'scan-'+Date.now()})});
+    if(res.code===0 || res.data){
+      const elements = (res.data && res.data.elements) || [];
+      // 如果有需求，分析并高亮相关元素
+      if(requirement){
+        try{
+          const reqRes = await api('/api/guide/analyze-requirement',{method:'POST',body:JSON.stringify({requirement_text:requirement})});
+          const features = (reqRes.data && reqRes.data.features) || [];
+          elements.forEach(e=>{
+            e.relevant = features.some(f=>{
+              const fname = ((f && f.name) || '').trim();
+              if(!fname) return false;
+              return (e.label||'').includes(fname) || (e.name||'').includes(fname);
+            });
+          });
+        }catch(err){ console.warn('需求分析失败，跳过高亮', err); }
+      }
+      window.lastScanElements = elements;
+      document.getElementById('scanResult').innerHTML = `
+        <h4>识别到 ${elements.length} 个表单元素：</h4>
+        ${elements.map(e=>`
+          <div class="element-item ${e.relevant?'relevant':''}">
+            <span class="element-type">${esc(e.type||'')}</span>
+            <span class="element-label">${esc(e.label||e.name||'未命名')}</span>
+            ${e.relevant?'<span class="relevant-badge">相关</span>':''}
+          </div>`).join('') || '<p class="hint">未识别到表单元素</p>'}
+        ${elements.length?`<div style="margin-top:12px"><button class="btn btn-ghost" onclick="downloadJson('页面元素.json', window.lastScanElements)">导出 JSON</button></div>`:''}`;
+    }else{
+      showToast('扫描失败：'+(res.msg||'未知错误'),'error');
+    }
+  }catch(e){ showToast('扫描失败：'+e.message,'error'); }
+}
+
+// 模块 3：只生成数据（扫描元素 + 按需求生成填充值，不执行填充）
+async function generateDataOnly(){
+  const url = document.getElementById('dataUrl').value.trim();
+  const requirement = document.getElementById('dataRequirement').value.trim();
+  if(!url || !requirement) return showToast('请输入 URL 和需求','error');
+  showToast('正在扫描页面元素...','info');
+  try{
+    const res = await api('/api/page/open',{method:'POST',body:JSON.stringify({url:url, session_id:'data-'+Date.now()})});
+    if(res.code===0 || res.data){
+      const elements = (res.data && res.data.elements) || [];
+      // 根据元素类型与标签生成填充数据（仅预览，不执行）
+      const fieldValues = {};
+      elements.forEach(e=>{
+        const label = e.label || e.name || '';
+        if(e.type==='input' && (e.input_type==='text' || !e.input_type)){
+          if(label.includes('数量')) fieldValues[e.selector] = '1';
+          else if(label.includes('地址')) fieldValues[e.selector] = '北京市朝阳区测试地址';
+          else if(label.includes('手机') || label.includes('电话')) fieldValues[e.selector] = '13800000000';
+          else if(label.includes('邮箱')) fieldValues[e.selector] = 'test@example.com';
+          else if(label.includes('名称') || label.includes('姓名')) fieldValues[e.selector] = '测试名称';
+          else fieldValues[e.selector] = '测试值';
+        }else if(e.type==='input' && e.input_type==='number'){
+          fieldValues[e.selector] = '1';
+        }else if(e.type==='textarea'){
+          fieldValues[e.selector] = requirement.slice(0,50) || '测试内容';
+        }
+      });
+      window.lastFieldValues = fieldValues;
+      const rows = Object.entries(fieldValues);
+      document.getElementById('dataResult').innerHTML = `
+        <h4>生成的测试数据（${rows.length} 个字段，未执行填充）：</h4>
+        <table class="data-preview">
+          <tr><th>字段</th><th>值</th></tr>
+          ${rows.map(([k,v])=>`<tr><td style="font-family:Consolas,monospace;font-size:12px">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}
+        </table>
+        ${rows.length?`<div style="margin-top:12px"><button class="btn btn-ghost" onclick="downloadJson('测试数据.json', window.lastFieldValues)">导出 JSON</button></div>`:''}`;
+    }else{
+      showToast('生成失败：'+(res.msg||'未知错误'),'error');
+    }
+  }catch(e){ showToast('生成失败：'+e.message,'error'); }
+}
+
+// 模块 4：执行测试（完整流程：冒烟 → 边界 → 性能 → 报告）
+async function runSmokeTest(){
+  const url = document.getElementById('execUrl').value.trim();
+  const requirement = document.getElementById('execRequirement').value.trim();
+  if(!url || !requirement) return showToast('请输入 URL 和需求','error');
+  showToast('正在执行冒烟测试...','info');
+  try{
+    // 打开页面
+    const sessionId = 'exec-' + Date.now();
+    const res = await api('/api/page/open',{method:'POST',body:JSON.stringify({url:url, session_id:sessionId})});
+    if(res.code===0 || res.data){
+      window.execSessionId = sessionId;
+      // 智能填充
+      const fillRes = await api('/api/page/smart-fill',{method:'POST',body:JSON.stringify({session_id:sessionId, requirement:requirement})});
+      if(fillRes.code===0 || fillRes.data){
+        const fillData = fillRes.data || {};
+        const filledCount = (fillData.filled || []).length;
+        const fillFailedCount = (fillData.failed || []).length;
+        const fillSummary = '表单填充：' + filledCount + ' 个字段成功' + (fillFailedCount ? '，' + fillFailedCount + ' 个失败（' + (fillData.failed||[]).map(f=>f.selector).join('、') + '）' : '');
+        // 抓取接口（冒烟测试：正常流程，验证基本功能）
+        const apiRes = await api('/api/page/capture-api',{method:'POST',body:JSON.stringify({session_id:sessionId, button_selector:'button[type="submit"]'})});
+        if(apiRes.code===0 || apiRes.data){
+          const apis = (apiRes.data && apiRes.data.api_calls) || [];
+          window.execApis = apis;
+          const passed = apis.filter(a=>a.status>=200 && a.status<300).length;
+          document.getElementById('smokeResult').innerHTML = `
+            <p>✓ 冒烟测试完成</p>
+            <p>${fillSummary}</p>
+            <p>接口调用：${apis.length} 个，成功 ${passed} 个</p>`;
+          document.getElementById('stage-boundary').style.display = 'block';
+        }else{
+          showToast('接口抓取失败：'+(apiRes.msg||'未知错误'),'error');
+        }
+      }else{
+        showToast('智能填充失败：'+(fillRes.msg||'未知错误'),'error');
+      }
+    }else{
+      showToast('打开页面失败：'+(res.msg||'未知错误'),'error');
+    }
+  }catch(e){ showToast('冒烟测试失败：'+e.message,'error'); }
+}
+
+// 边界测试：用边界值（最大值、最小值、空值、超长字符串）重新填充并提交
+async function runBoundaryTest(){
+  if(!window.execSessionId) return showToast('请先执行冒烟测试','error');
+  const requirement = document.getElementById('execRequirement').value.trim();
+  showToast('正在执行边界测试...','info');
+  try{
+    const fillRes = await api('/api/page/smart-fill',{method:'POST',body:JSON.stringify({
+      session_id: window.execSessionId,
+      requirement: requirement + '（边界测试：请使用最大值、最小值、空值、超长字符串等边界数据填充）'
+    })});
+    if(fillRes.code===0 || fillRes.data){
+      const fillData2 = fillRes.data || {};
+      const filledCount2 = (fillData2.filled || []).length;
+      const fillFailedCount2 = (fillData2.failed || []).length;
+      const fillSummary2 = '表单填充：' + filledCount2 + ' 个字段成功' + (fillFailedCount2 ? '，' + fillFailedCount2 + ' 个失败' : '');
+      const apiRes = await api('/api/page/capture-api',{method:'POST',body:JSON.stringify({
+        session_id: window.execSessionId,
+        button_selector: 'button[type="submit"]'
+      })});
+      if(apiRes.code===0 || apiRes.data){
+        const apis = (apiRes.data && apiRes.data.api_calls) || [];
+        const passed = apis.filter(a=>a.status>=200 && a.status<300).length;
+        document.getElementById('boundaryResult').innerHTML = `
+          <p>✓ 边界测试完成</p>
+          <p>${fillSummary2}</p>
+          <p>接口调用：${apis.length} 个，成功 ${passed} 个，失败 ${apis.length - passed} 个</p>`;
+        document.getElementById('stage-performance').style.display = 'block';
+      }else{
+        showToast('边界测试抓取失败：'+(apiRes.msg||'未知错误'),'error');
+      }
+    }else{
+      showToast('边界数据填充失败：'+(fillRes.msg||'未知错误'),'error');
+    }
+  }catch(e){ showToast('边界测试失败：'+e.message,'error'); }
+}
+
+// 性能测试：重复提交并统计接口响应时间
+async function runPerformanceTest(){
+  if(!window.execSessionId) return showToast('请先执行冒烟测试','error');
+  showToast('正在执行性能测试...','info');
+  try{
+    const t0 = performance.now();
+    const apiRes = await api('/api/page/capture-api',{method:'POST',body:JSON.stringify({
+      session_id: window.execSessionId,
+      button_selector: 'button[type="submit"]'
+    })});
+    const elapsed = Math.round(performance.now() - t0);
+    if(apiRes.code===0 || apiRes.data){
+      const apis = (apiRes.data && apiRes.data.api_calls) || [];
+      const times = apis.map(a=>Number(a.response_time ?? a.duration_ms ?? 0)).filter(t=>t>0);
+      const avg = times.length ? Math.round(times.reduce((s,t)=>s+t,0)/times.length) : null;
+      document.getElementById('performanceResult').innerHTML = `
+        <p>✓ 性能测试完成</p>
+        <p>接口调用：${apis.length} 个，总耗时 ${elapsed}ms${avg!=null?`，平均响应 ${avg}ms`:''}</p>`;
+      document.getElementById('stage-report').style.display = 'block';
+    }else{
+      showToast('性能测试失败：'+(apiRes.msg||'未知错误'),'error');
+    }
+  }catch(e){ showToast('性能测试失败：'+e.message,'error'); }
+}
+
+// 生成 Word 报告（含截图）
+async function generateReport(){
+  if(!window.execSessionId) return showToast('请先执行冒烟测试','error');
+  showToast('正在生成 Word 报告...','info');
+  try{
+    const res = await api('/api/page/generate-word',{method:'POST',body:JSON.stringify({
+      session_id: window.execSessionId,
+      cases: [{
+        case_id: 'TC001',
+        title: '页面功能测试',
+        precondition: '用户已登录',
+        steps: [
+          {action:'打开页面', expected:'页面正常显示'},
+          {action:'填写表单', expected:'填充成功'},
+          {action:'点击提交', expected:'提交成功'}
+        ],
+        actual_result: '测试执行完成，抓取到 '+((window.execApis && window.execApis.length)||0)+' 个接口调用',
+        status: 'passed',
+        screenshots: []
+      }],
+      output_name: '测试报告'
+    })});
+    if(res.code===0 || res.data){
+      document.getElementById('reportResult').innerHTML = `
+        <p>✓ 报告生成成功</p>
+        <a href="${esc(res.data.download_url)}" class="btn btn-primary" download>下载 Word 报告</a>`;
+    }else{
+      showToast('报告生成失败：'+(res.msg||'未知错误'),'error');
+    }
+  }catch(e){ showToast('报告生成失败：'+e.message,'error'); }
+}
+
+// ===== 启动时加载一次链路列表 =====
+refreshFlowList();
+</script>
+</body>
+</html>

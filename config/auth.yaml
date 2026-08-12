@@ -1,0 +1,54 @@
+# ==========================================
+# 鉴权配置（企业适配）
+# 生成的 pytest 脚本会自动注入对应的鉴权 headers
+# 启用方式：script_agent 生成脚本时读取此配置
+# ==========================================
+
+# 是否启用鉴权（false=不注入任何鉴权头）
+enabled: false
+
+# 鉴权类型：bearer / api_key / cookie / basic
+# - bearer:  Authorization: Bearer <token>
+# - api_key: 自定义 header，如 X-API-Key: <key>
+# - cookie:  Cookie: <key>=<value>
+# - basic:   Authorization: Basic <base64(user:pass)>
+type: bearer
+
+# Bearer Token 模式
+bearer:
+  # Token 来源：static（写死）/ env（环境变量）/ login（先调登录接口拿token）
+  source: static
+  # static 模式：直接写 token 值
+  token: ""
+  # env 模式：从环境变量读取
+  env_var: "TEST_AUTH_TOKEN"
+  # login 模式：先调用登录接口
+  login:
+    url: "http://localhost:8000/api/auth/login"
+    method: "POST"
+    # 请求体（JSON）
+    body:
+      username: "admin"
+      password: "admin123"
+    # 从响应 JSON 中提取 token 的路径，如 data.token / access_token
+    token_path: "data.token"
+
+# API Key 模式
+api_key:
+  header_name: "X-API-Key"
+  key: ""
+
+# Cookie 模式
+cookie:
+  cookie_str: "session_id=xxx"
+
+# Basic 模式
+basic:
+  username: "admin"
+  password: "admin123"
+
+# 鉴权豁免路径（这些接口不注入鉴权头，如登录接口本身）
+exclude_paths:
+  - "/api/auth/login"
+  - "/api/auth/register"
+  - "/health"

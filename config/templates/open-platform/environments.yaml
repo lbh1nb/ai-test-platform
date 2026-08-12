@@ -1,0 +1,20 @@
+default: sandbox
+
+environments:
+  sandbox:
+    base_url: "https://sandbox-api.open.com"  # 👈 改：沙箱环境地址（可以真的调用，不影响线上）
+    description: "沙箱环境（正式联调）"
+
+  test:
+    base_url: "https://test-open-api.company.com"  # 👈 改：测试环境
+    description: "测试环境"
+
+  staging:
+    base_url: "https://staging-open-api.company.com"  # 👈 改：预发环境
+    description: "预发环境"
+    read_only: true
+
+  prod:
+    base_url: "https://api.company.com"  # 👈 改：生产环境
+    description: "生产环境（仅 GET 接口冒烟，防止扣配额）"
+    read_only: true  # ✅ 保护：防止不小心真调用扣配额

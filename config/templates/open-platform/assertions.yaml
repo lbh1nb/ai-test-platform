@@ -1,0 +1,70 @@
+enabled: true
+max_response_time: 1   # 对外 API：严格，1 秒内必须返回
+
+status_codes:
+  default:
+    success: [200, 201, 204]
+  by_method:
+    GET:
+      success: [200]
+    POST:
+      success: [200, 201]
+    DELETE:
+      success: [200, 204]
+
+# 开放平台标准响应结构
+response_schema:
+  enabled: true
+  fields:
+    - path: "code"
+      type: "int"
+      description: "业务状态码（0=成功，非零=业务错误码）"
+    - path: "message"
+      type: "str"
+      description: "提示信息"
+    - path: "data"
+      description: "业务数据"
+    - path: "request_id"
+      type: "str"
+      description: "唯一请求ID（用于排查问题）"
+
+# 路径级字段断言
+field_assertions:
+  # 配额查询接口
+  - path_pattern: "/openapi/.*/quota$"
+    method: "GET"
+    assertions:
+      - path: "data.remaining"
+        type: "int"
+        min: 0
+        description: "剩余配额不能是负数"
+      - path: "data.total"
+        type: "int"
+        min: 0
+        description: "总配额 >= 0"
+
+  # 限流/速率查询接口
+  - path_pattern: "/openapi/.*/rate_limit$"
+    method: "GET"
+    assertions:
+      - path: "data.limit"
+        type: "int"
+        min: 1
+        description: "速率限制 >=1"
+      - path: "data.remaining"
+        type: "int"
+        min: 0
+        description: "剩余调用次数 >= 0"
+
+  # 账单/交易查询：金额必须合法
+  - path_pattern: "/openapi/.*/bill/.*"
+    method: "GET"
+    assertions:
+      - path: "data.amount"
+        type: "float"
+        min: 0
+        description: "金额 >= 0"
+      - path: "data.currency"
+        type: "str"
+        enum: ["CNY", "USD", "EUR", "HKD"]
+        description: "币种必须是合法值"

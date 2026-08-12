@@ -1,0 +1,94 @@
+# ==========================================
+# 自定义断言规则配置（企业适配）
+# 生成的 pytest 脚本会按这些规则断言，覆盖默认断言
+# ==========================================
+
+# 是否启用自定义断言（false=使用默认断言）
+enabled: false
+
+# 全局响应时间阈值（秒），超过则断言失败
+max_response_time: 3
+
+# 状态码映射：不同接口允许的状态码范围
+# 优先级：接口级 > 方法级 > 全局默认
+status_codes:
+  # 全局默认状态码
+  default:
+    success: [200, 201, 204]
+    client_error: [400, 401, 403, 404, 422]
+    server_error: [500, 502, 503]
+  # 按 HTTP 方法的默认状态码
+  by_method:
+    GET:
+      success: [200]
+    POST:
+      success: [200, 201]
+    PUT:
+      success: [200, 204]
+    PATCH:
+      success: [200, 204]
+    DELETE:
+      success: [200, 204]
+
+# 业务字段断言模板
+# 当接口路径匹配某个 pattern 时，应用对应的字段断言
+field_assertions:
+  # 示例：分页接口断言
+  - path_pattern: "/api/users$"
+    method: "GET"
+    # 断言响应 JSON 的字段
+    assertions:
+      # 字段路径：使用点号分隔，支持数组索引如 data.list[0].id
+      - path: "data"
+        type: "dict"
+        description: "分页数据必须包含 data 对象"
+      - path: "data.list"
+        type: "list"
+        description: "用户列表必须是数组"
+      - path: "data.total"
+        type: "int"
+        min: 0
+        description: "总数必须 >= 0"
+      - path: "data.page"
+        type: "int"
+        description: "页码必须为整数"
+
+  # 示例：创建资源接口断言
+  - path_pattern: "/api/users$"
+    method: "POST"
+    assertions:
+      - path: "id"
+        type: "int"
+        min: 1
+        description: "新建资源必须返回 id"
+      - path: "created_at"
+        type: "str"
+        description: "新建资源必须返回创建时间"
+
+  # 示例：订单状态码业务映射
+  - path_pattern: "/api/orders/.*"
+    method: "GET"
+    assertions:
+      - path: "status"
+        type: "str"
+        # 枚举值约束
+        enum: ["pending", "paid", "shipped", "completed", "cancelled"]
+        description: "订单状态必须是合法枚举值"
+
+# 响应结构校验模板
+# 定义通用响应结构，所有接口都会校验
+response_schema:
+  # 是否启用通用响应结构校验
+  enabled: false
+  # 标准响应结构字段
+  fields:
+    - path: "code"
+      type: "int"
+      description: "业务状态码"
+      # 业务成功码
+      success_values: [0, 200]
+    - path: "message"
+      type: "str"
+      description: "提示信息"
+    - path: "data"
+      description: "业务数据"

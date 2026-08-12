@@ -1,0 +1,14 @@
+enabled: true
+type: cookie  # ✅ OA/内网系统典型：Session Cookie 模式
+
+cookie:
+  # 👈 改：从登录成功的浏览器 F12 里复制整串 Cookie
+  # 打开开发者工具 → Network → 点任意一个请求 → Request Headers → Cookie 的值
+  cookie_str: "JSESSIONID=ABC123XYZ987; OAToken=xxxxx-xxxxx-xxxxx; remember_me=on; lang=zh_CN"
+
+exclude_paths:
+  - "/login"
+  - "/sso/login"
+  - "/api/auth/sso"
+  - "/captcha"
+  - "/health"

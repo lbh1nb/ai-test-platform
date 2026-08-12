@@ -1,0 +1,42 @@
+default: test
+
+environments:
+  dev:
+    base_url: "http://localhost:8080"  # 👈 改：你本地后端地址
+    description: "本地开发环境"
+    test_data:
+      default_user:
+        username: "dev_shop"
+        password: "Dev@123"
+      admin_user:
+        username: "admin"
+        password: "Admin@123"
+
+  test:
+    base_url: "http://192.168.1.100:8080"  # 👈 改：测试环境后端地址
+    description: "测试环境（日常提测冒烟）"
+    test_data:
+      default_user:
+        username: "test_shop"
+        password: "Test@123"
+      admin_user:
+        username: "test_admin"
+        password: "TestAdmin@123"
+
+  staging:
+    base_url: "https://staging-shop.example.com"  # 👈 改：预发/灰度环境地址
+    description: "预发环境（上线前回归，只读）"
+    read_only: true  # ✅ 保护：写操作不会真的执行
+    test_data:
+      default_user:
+        username: "staging_shop"
+        password: "Staging@123"
+
+  prod:
+    base_url: "https://shop-api.example.com"  # 👈 改：生产环境地址
+    description: "生产环境（仅 GET 请求冒烟，绝对不能写）"
+    read_only: true  # ✅ 保护：CLI 模式完全不执行，只生成脚本
+    test_data:
+      default_user:
+        username: "readonly_shop"
+        password: "Prod@ReadOnly"

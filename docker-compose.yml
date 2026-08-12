@@ -1,0 +1,30 @@
+# docker-compose.yml - AI测试效能平台
+# 一键启动：docker-compose up -d
+
+version: "3.8"
+
+services:
+  ai-test-platform:
+    build: .
+    container_name: ai-test-platform
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # 持久化数据（生成的用例、脚本、报告）
+      - ./data:/app/data
+      # 配置文件（可选，方便修改配置）
+      - ./config.py:/app/config.py:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health').raise_for_status()"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

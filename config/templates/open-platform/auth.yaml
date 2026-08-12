@@ -1,0 +1,15 @@
+enabled: true
+type: api_key
+
+api_key:
+  header_name: "X-API-Key"   # 👈 改：如果你们 Key 的 Header 名字不一样，改这里
+  key: "YOUR_OPEN_API_APP_KEY_HERE"   # 👈 改：把你的 App Key 复制到这里
+
+# 注意：大部分开放平台会要求额外 Header，比如 App ID、时间戳、签名等
+# 本工具目前通过「两个 Header」的方式支持：X-API-Key + X-App-Id
+# 如果需要更多 Header（如时间戳/签名），可以在 requirement_text 里描述，让 LLM 在生成脚本时动态注入
+
+exclude_paths:
+  - "/openapi/docs"
+  - "/openapi/spec"
+  - "/health"

@@ -1,0 +1,19 @@
+enabled: true
+type: bearer
+
+bearer:
+  source: login
+  login:
+    url: "http://192.168.1.100:8080/api/auth/login"  # 👈 改：你们登录接口地址
+    method: "POST"
+    body:
+      # 👈 改：你们登录接口传的参数（示例是 username/password，可能是 mobile/password 等）
+      username: "tester_shop"
+      password: "Shop@Test123"
+    token_path: "data.token"  # 👈 改：看登录返回 JSON，token 在哪一层，用点号分隔
+                              # 比如 token 在 data.accessToken 就填 data.accessToken
+
+exclude_paths:
+  - "/api/auth/login"
+  - "/api/auth/sms_code"
+  - "/health"

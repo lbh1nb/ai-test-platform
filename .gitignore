@@ -1,0 +1,65 @@
+# 环境变量
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# 虚拟环境
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# 数据库
+*.db
+*.db-journal
+
+# 运行时数据
+data/uploads/*
+data/scripts/*
+data/reports/*
+!data/uploads/.gitkeep
+!data/scripts/.gitkeep
+!data/reports/.gitkeep
+
+# 私有数据（cookie 等敏感文件，永不入库）
+private/
+
+# 日志
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db

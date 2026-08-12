@@ -1,0 +1,130 @@
+{
+  "flow_id": "builtin_cross_border_logistics",
+  "name": "跨境物流-全链路标准流程（模板）",
+  "industry": "跨境物流",
+  "description": "从下单到派送的 10 步标准流程。克隆后请根据你们系统真实接口路径修改 path 和字段映射。变量传递示例：S1.response.data.order_no → S2.path → S3.path...",
+  "tags": ["跨境物流", "全链路", "P0"],
+  "base_url_override": "",
+  "auth_profile": "",
+  "link_asserts": [
+    {
+      "name": "目的地区域一致性",
+      "from_step": "S1",
+      "from_field": "data.dest_region",
+      "to_step": "S10",
+      "to_field": "data.delivery.region",
+      "desc": "S1 下单指定的目的地应当等于 S10 最终派送地"
+    },
+    {
+      "name": "订单号贯穿全链路",
+      "from_step": "S1",
+      "from_field": "data.order_no",
+      "to_step": "S10",
+      "to_field": "data.order_no",
+      "desc": "同一个订单号应贯穿从下单到派送的全流程"
+    }
+  ],
+  "steps": [
+    {
+      "step_id": "S1",
+      "name": "创建订单",
+      "order_index": 1,
+      "method": "POST",
+      "path": "/api/orders",
+      "body_template": {
+        "customer_id": "{{env.customer_id}}",
+        "dest_region": "US-WEST",
+        "items": [{"sku": "SKU001", "qty": 2}]
+      },
+      "description": "商城/OMS 发起下单，返回 order_no"
+    },
+    {
+      "step_id": "S2",
+      "name": "确认订单",
+      "order_index": 2,
+      "method": "POST",
+      "path": "/api/orders/{{S1.response.data.order_no}}/confirm",
+      "description": "运营确认订单，进入履约流程"
+    },
+    {
+      "step_id": "S3",
+      "name": "同步商品数据",
+      "order_index": 3,
+      "method": "POST",
+      "path": "/api/orders/{{S1.response.data.order_no}}/sync-goods",
+      "description": "WMS 同步 SKU 信息到订单"
+    },
+    {
+      "step_id": "S4",
+      "name": "入柜",
+      "order_index": 4,
+      "method": "POST",
+      "path": "/api/warehouse/domestic/cabinet/in",
+      "body_template": {"order_no": "{{S1.response.data.order_no}}"},
+      "description": "国内仓集货入柜"
+    },
+    {
+      "step_id": "S5",
+      "name": "入国内仓",
+      "order_index": 5,
+      "method": "POST",
+      "path": "/api/warehouse/domestic/inbound",
+      "body_template": {"order_no": "{{S1.response.data.order_no}}"},
+      "description": "入仓登记"
+    },
+    {
+      "step_id": "S6",
+      "name": "国内出库",
+      "order_index": 6,
+      "method": "POST",
+      "path": "/api/warehouse/domestic/outbound",
+      "body_template": {"order_no": "{{S1.response.data.order_no}}"},
+      "description": "离仓发往港口"
+    },
+    {
+      "step_id": "S7",
+      "name": "海运发船",
+      "order_index": 7,
+      "method": "POST",
+      "path": "/api/shipping/ocean/depart",
+      "body_template": {"order_no": "{{S1.response.data.order_no}}", "container_id": "{{S4.response.data.cabinet_id}}"},
+      "parallel_group": "",
+      "description": "集装箱装船发往目的国"
+    },
+    {
+      "step_id": "S8",
+      "name": "入海外仓",
+      "order_index": 8,
+      "method": "POST",
+      "path": "/api/warehouse/overseas/inbound",
+      "body_template": {"order_no": "{{S1.response.data.order_no}}"},
+      "description": "到港后入海外仓"
+    },
+    {
+      "step_id": "S9",
+      "name": "海外出库",
+      "order_index": 9,
+      "method": "POST",
+      "path": "/api/warehouse/overseas/outbound",
+      "body_template": {"order_no": "{{S1.response.data.order_no}}"},
+      "description": "海外仓出库发往派送站"
+    },
+    {
+      "step_id": "S10",
+      "name": "派送签收",
+      "order_index": 10,
+      "method": "POST",
+      "path": "/api/delivery/sign",
+      "body_template": {"order_no": "{{S1.response.data.order_no}}"},
+      "step_asserts": [
+        {
+          "field_path": "response.data.delivery.status",
+          "op": "eq",
+          "expected": "SIGNED",
+          "desc": "派送状态应为已签收"
+        }
+      ],
+      "description": "末端派送并签收确认"
+    }
+  ]
+}

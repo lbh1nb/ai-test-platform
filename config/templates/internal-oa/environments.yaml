@@ -1,0 +1,26 @@
+default: test
+
+environments:
+  dev:
+    base_url: "http://localhost:8081"  # 👈 改：本地开发地址
+    description: "本地开发环境"
+    test_data:
+      admin_user:
+        username: "oa_admin"
+        password: "OaAdmin@123"
+      normal_user:
+        username: "oa_zhangsan"
+        password: "Zhang@123"
+
+  test:
+    base_url: "http://oa-test.company.com"  # 👈 改：测试环境地址
+    description: "测试环境"
+    test_data:
+      admin_user:
+        username: "test_oa_admin"
+        password: "TestOa@123"
+
+  prod:
+    base_url: "https://oa.company.com"  # 👈 改：生产 OA 地址
+    description: "生产 OA（只读冒烟）"
+    read_only: true  # ✅ 生产环境保护：不执行写操作
